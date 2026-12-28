@@ -1,5 +1,5 @@
-number=9
-version=3.2
+number=10
+version=3.3
 needs=2
-sha256=b3ac80661606272cb29ac0365b9dcb4ff6189bfc79a891456e071a5ad39e97d6
-notes=Invite friends and family from the Family screen. Challenges include a link to get the game. Update with one tap when a new version is ready. Come back on New Year’s Eve for a surprise at camp.
+sha256=b7f228a514f017a672e8205f3b23a6aeb67dcd26559ec42d3e8ec092b4479c80
+notes=Start a private group in Family and play with people anywhere. Rankings update by themselves. Send challenges and cheers inside the game. Race or beat a boss together online. Your group builds one shared camp.

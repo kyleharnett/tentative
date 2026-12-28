@@ -17,7 +17,8 @@ It needs Android 7 or newer. It doesn't run on iPhone.
 ## Good to know
 
 - Free, with no ads, accounts or purchases.
-- Works offline. It goes online only to check this page for updates.
+- Works offline. It goes online to check this page for updates and, if you join a group, to share scores with it.
+- To play with people anywhere, open **Family** and start or join a private group. Members see each other's nickname, animal and scores, and nothing else.
 - To race on the same Wi-Fi, open **Family** and tap **On the same Wi-Fi**.
 
 The game updates itself from `update.txt`, `update.sig` and `game.zip`. They are signed, so please don't edit or rename them.
