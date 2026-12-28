@@ -1,5 +1,5 @@
-number=10
-version=3.3
+number=11
+version=3.4
 needs=2
-sha256=b7f228a514f017a672e8205f3b23a6aeb67dcd26559ec42d3e8ec092b4479c80
-notes=Start a private group in Family and play with people anywhere. Rankings update by themselves. Send challenges and cheers inside the game. Race or beat a boss together online. Your group builds one shared camp.
+sha256=750eb29b4e68e5f4b572fbf2793ec7dc12f4810a200bb11273151d1c2ba2b8f0
+notes=Connect with everyone in one tap and see how you compare on the Camp screen. Make your own boards and send them. A weekly goal for the whole group. Share your camp story. The game now runs on iPhones and computers too. Optional notifications for challenges.
