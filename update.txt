@@ -1,0 +1,5 @@
+number=8
+version=3.1
+needs=2
+sha256=26678056cdda43e213153d3fdc401ff83b43abfa33a747eb7b70c6e4e9892832
+notes=Team up against a boss on Wi-Fi. A new boss every week. Hats and badges. New music and sounds. Move your progress to a new phone. Automatic updates, once you set them up in Settings.
