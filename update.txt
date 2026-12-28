@@ -1,5 +1,5 @@
-number=8
-version=3.1
+number=9
+version=3.2
 needs=2
-sha256=26678056cdda43e213153d3fdc401ff83b43abfa33a747eb7b70c6e4e9892832
-notes=Team up against a boss on Wi-Fi. A new boss every week. Hats and badges. New music and sounds. Move your progress to a new phone. Automatic updates, once you set them up in Settings.
+sha256=b3ac80661606272cb29ac0365b9dcb4ff6189bfc79a891456e071a5ad39e97d6
+notes=Invite friends and family from the Family screen. Challenges include a link to get the game. Update with one tap when a new version is ready. Come back on New Year’s Eve for a surprise at camp.
