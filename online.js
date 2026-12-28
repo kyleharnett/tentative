@@ -1,0 +1,208 @@
+/* Tentative – camp groups: private online rankings, challenges, races and team bosses.
+   A group is a random 24-letter code. Whoever has the code is in; nothing can be listed or searched. */
+window.Online = function (X) {
+'use strict';
+var BASE = window.TL_NET || 'https://tentative-62ed4-default-rtdb.firebaseio.com', esc = X.esc, fmt = X.fmt, CHEERS = ['👏', '🔥', '😂', '🏆', '😱'], state = 'idle', openId = null, tab = 'c';
+function $(s) { return document.querySelector(s); }
+function clean(t, n) { return String(t === undefined || t === null ? '' : t).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n); }
+function rand(n) { var a = new Uint8Array(n), s = ''; crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += 'abcdefghijkmnpqrstuvwxyz23456789'[a[i] % 32]; return s; }
+var seq = 0; function key() { return Date.now().toString(36) + ('000' + (seq++ % 46656).toString(36)).slice(-3) + rand(4); }
+function groups() { return X.S.groups; }
+/* Everyone with the game shares this one. Each player says yes once before anything is sent. */
+var CIRCLE = { id: 'j4ti8swga2ryngezfswp9gcm', name: 'Friends and family' };
+function pid() { if (!X.S.pid) { X.S.pid = rand(16); X.save(); } return X.S.pid; }
+
+/* ---------- talking to the database ---------- */
+function call(how, path, body) {
+  var c = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 12000);
+  return fetch(BASE + path + '.json', { method: how, body: body === undefined ? undefined : JSON.stringify(body), signal: c ? c.signal : undefined, cache: 'no-store' }).then(function (r) { clearTimeout(t); if (!r.ok) throw Error('http ' + r.status); return r.json(); }, function (e) { clearTimeout(t); throw e; });
+}
+function note(o) { return { at: { '.sv': 'timestamp' }, d: JSON.stringify(o) }; }
+function open1(v) { try { var o = JSON.parse(v.d); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
+
+/* ---------- my record, and everyone else's ---------- */
+function mine() {
+  var s = X.S, m = X.F.me(), t = X.today(), d = s.daily[t], w = s.weekly || {};
+  return { n: m.name, w: m.who, v: X.dev(), s: s.st.solved, k: s.week.k, c: s.week.n, d: d ? t : '', t: d ? Math.max(1, d.t + d.m * 15) : 0, bk: w.k || '', bt: w.t || 0, bs: w.soft || 0, z: s.blitz || 0, h: s.hike || 0 };
+}
+function num(x, m) { return Math.max(0, Math.min(m, x | 0)); }
+function theirs(id, v) {
+  var o = v && open1(v); if (!o) return null;
+  return { pid: id, name: clean(o.n, 14) || 'Camper', who: okWho(o.w), dev: clean(o.v, 24), sv: num(o.s, 1e6), k: clean(o.k, 10), c: num(o.c, 9999), d: clean(o.d, 10), t: num(o.t, 86400), bk: clean(o.bk, 10), bt: num(o.bt, 86400), bs: o.bs ? 1 : 0, z: num(o.z, 999), h: num(o.h, 999), at: +v.at || 0 };
+}
+var sent = {}, timer = null, busy = false;
+function net() { return X.R.fam.net || (X.R.fam.net = {}); }
+function publish() { // only when something changed
+  if (!X.F.me()) return Promise.resolve(); var rec = mine(), j = JSON.stringify(rec), me = pid();
+  return Promise.all(groups().map(function (g) { var k = g.id + me; if (sent[k] === j) return; return call('PUT', '/g/' + g.id + '/m/' + me, note(rec)).then(function () { sent[k] = j; }); }));
+}
+function dirty() { if (!groups() || !groups().length) return; clearTimeout(timer); timer = setTimeout(function () { publish().catch(function () {}); }, 2500); }
+function pull(g) {
+  return call('GET', '/g/' + g.id + '/m').then(function (all) {
+    var was = X.stage(), out = {}; Object.keys(all || {}).slice(0, 150).forEach(function (id) { var p = theirs(id, all[id]); if (p) out[id] = p; }); net()[g.id] = out; X.save(true);
+    if (X.stage() > was) X.toast(CAMP[X.stage()][1] + ' arrived at your camp');
+  });
+}
+function sync() { // send mine, fetch theirs, collect mail
+  if (busy || !X.F.me() || !groups().length || document.hidden) return Promise.resolve(); busy = true; var me = pid();
+  return publish().then(function () { return Promise.all(groups().map(function (g) { return pull(g).then(function () { return post(g, me); }); })); }).then(function () { state = 'ok'; watch(); }, function () { state = 'offline'; }).then(function () { busy = false; if (X.refresh) X.refresh(); });
+}
+setInterval(function () { if (!X.G) sync(); }, 45000);
+window.addEventListener('online', sync); document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
+
+/* people on other phones, each once, for the shared rankings */
+function people() {
+  var seen = {}, own = X.dev(), wifi = X.R.fam.others || {}, out = []; if (!X.S.groups) return out;
+  groups().forEach(function (g) { var m = net()[g.id] || {}; Object.keys(m).forEach(function (id) { var p = m[id]; if (!seen[id] && !X.S.hide[id] && p.dev !== own && !wifi[p.dev]) { seen[id] = 1; out.push(p); } }); }); return out;
+}
+function campCount() { // boards solved by the group that builds this phone's camp
+  var g = X.R.fam.campG, m = g && net()[g] || {}, own = X.dev(), wifi = X.R.fam.others || {};
+  return Object.keys(m).reduce(function (n, id) { var p = m[id]; return p.dev === own || wifi[p.dev] ? n : n + p.sv; }, 0);
+}
+
+function shown(m) { return Object.keys(m).filter(function (k) { return !X.S.hide[k]; }).map(function (k) { return m[k]; }); }
+/* ---------- comparing with everyone ---------- */
+function field() { // me and every visible person in any of my groups, once each
+  var seen = {}, out = [], me = pid(); groups().forEach(function (g) { shown(net()[g.id] || {}).forEach(function (p) { if (!seen[p.pid] && p.pid !== me) { seen[p.pid] = 1; out.push(p); } }); }); out.push(theirs(me, { at: Date.now(), d: JSON.stringify(mine()) })); return out;
+}
+var PLACE = ['', '1st', '2nd', '3rd']; function place(n) { return PLACE[n] || n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'); }
+function rank(what) { // a line for the finish screen
+  if (!X.F.me() || !groups().length) return ''; var t = X.today(), l = field().filter(function (p) { return p.d === t && p.t; }).sort(function (a, b) { return a.t - b.t; }), i = l.map(function (p) { return p.pid; }).indexOf(pid()); if (l.length < 2 || i < 0) return '';
+  return i === 0 ? 'Fastest daily so far, ahead of ' + l[1].name : place(i + 1) + ' of ' + l.length + ' on today’s daily. ' + l[0].name + ' leads with ' + fmt(l[0].t);
+}
+function compare() { // the card on the Camp screen
+  if (!X.F.me()) return ''; if (!groups().length) return X.S.circle === 2 ? '' : '<i class="cmp"></i>'; var wk = X.monday(), me = pid(), l = field().map(function (p) { return { p: p, n: p.k === wk ? p.c : 0 }; }).sort(function (a, b) { return b.n - a.n || (a.p.pid === me ? -1 : b.p.pid === me ? 1 : b.p.at - a.p.at); }); if (l.length < 2) return '<i class="cmp"></i>';
+  var i = l.map(function (x) { return x.p.pid; }).indexOf(me), up = l[i - 1], head = !l[i].n ? 'Solve a board to get on this week’s list' : i === 0 ? l[1].n === l[0].n ? 'Tied for first with ' + esc(l[1].p.name) : 'You’re leading this week' : 'You’re ' + place(i + 1) + ' this week, ' + (up.n - l[i].n || 'level') + (up.n - l[i].n ? ' behind ' : ' with ') + esc(up.p.name), from = Math.max(0, Math.min(i - 1, l.length - 3));
+  return '<button class="item cmp" data-a="group ' + (groups().filter(function (g) { return g.id === X.R.fam.campG; })[0] || groups()[0]).id + '"><span class="sp"><h3>' + head + '</h3><span class="cmprow">' + l.slice(from, from + 3).map(function (x, k) { return '<span class="' + (x.p.pid === me ? 'me' : '') + '">' + face(x.p.who) + '<b>' + x.n + '</b><small>' + (x.n ? place(from + k + 1) + ' ' : '') + esc(x.p.pid === me ? 'You' : x.p.name) + '</small></span>'; }).join('') + '</span></span>' + IC.next + '</button>';
+}
+function welcome() { // asked once per player, on the Camp screen
+  if (window.TL_QUIET || !X.F.me() || X.S.circle || !X.S.seen || !X.idle() || !X.atCamp()) return; if (groups().some(function (g) { return g.id === CIRCLE.id; })) { X.S.circle = 1; return; } ask();
+}
+function ask() {
+  if (!X.F.me()) return X.F.person(null, ask); var kid = X.S.set.nolives;
+  X.sheet('<div class="center col">' + X.img('p_trophy', 'propbig') + '<h2>See how you compare</h2><p class="soft">Connect with everyone who has this game: rankings, challenges and races, with no codes to swap.</p><p class="soft small">They’ll see <b>' + esc(X.F.me().name) + '</b>, your animal and your scores. The game has a public download page, so use a nickname.' + (kid ? ' Kids, ask a parent first.' : '') + '</p></div><button class="btn main" data-a="yes">Connect me</button><button class="btn" data-a="name">Change my name first</button><button class="btn" data-a="no">Not now</button>',
+    { yes: function (_, b) { b.disabled = true; call('GET', '/g/' + CIRCLE.id + '/name').then(function (n) { return n ? 0 : call('PUT', '/g/' + CIRCLE.id + '/name', CIRCLE.name); }).then(function () { X.S.circle = 1; X.hide(); add(CIRCLE.id, CIRCLE.name); }, function () { b.disabled = false; X.toast('Couldn’t reach the internet. Try again in a moment.'); }); }, name: function () { X.F.person(X.F.me(), ask); }, no: function () { X.S.circle = 2; X.save(); X.hide(); } }, function () { X.S.circle = 2; X.save(); });
+}
+/* ---------- notifications (Android app 3.4 and later) ---------- */
+function watch() { var N = X.N; if (N && N.watch && X.S.groups) N.watch(X.S.bell ? JSON.stringify(X.R.people.reduce(function (o, p) { (p.s.groups || []).forEach(function (g) { if (p.s.pid && p.s.bell) o.push(BASE + '/g/' + g.id + '/mail/' + p.s.pid + '.json'); }); return o; }, [])) : '[]', X.S.bell && X.S.weekly.k !== X.monday()); }
+function bell() {
+  var N = X.N; if (!N.watch) return X.sheet('<h2>Turn on notifications</h2><p class="soft">This needs a fresh copy of the app, installed over this one. Your progress stays.</p><button class="btn main" data-a="go">Download it</button><button class="btn" data-a="x">Later</button>', { go: function () { X.hide(); N.getApp(); }, x: X.hide });
+  X.S.bell = X.S.bell ? 0 : 1; X.save(); if (X.S.bell) N.allowNotes(); watch(); X.show('family'); X.toast(X.S.bell ? 'You’ll hear about challenges, usually within the hour.' : 'Notifications are off.');
+}
+/* ---------- mail between members ---------- */
+function mail(gid, to, o) { var m = X.F.me(); o.n = m.name; o.w = m.who; o.f = pid(); return call('PUT', '/g/' + gid + '/mail/' + to + '/' + key(), note(o)); }
+function post(g, me) {
+  return call('GET', '/g/' + g.id + '/mail/' + me).then(function (all) {
+    Object.keys(all || {}).sort().forEach(function (id) {
+      var v = all[id], o = open1(v), age = Date.now() - (+v.at || 0); call('DELETE', '/g/' + g.id + '/mail/' + me + '/' + id).catch(function () {}); if (!o || me !== X.S.pid || X.S.hide[o.f]) return;
+      var name = clean(o.n, 14) || 'Camper', from = { gid: g.id, pid: clean(o.f, 24), name: name, who: okWho(o.w) };
+      if (o.k === 'cheer' && CHEERS[o.i]) X.toast(name + ' ' + CHEERS[o.i]);
+      if (o.k === 'dare' && typeof o.c === 'string' && X.F.decode(o.c)) { X.S.inbox.push({ c: o.c.slice(0, 1500), from: from }); X.S.inbox = X.S.inbox.slice(-20); X.save(); X.toast(name + (X.F.decode(o.c).re ? ' answered your challenge' : ' challenged you') + '. It’s in Family.'); }
+      if (o.k === 'room' && age < 6e5 && /^[a-z0-9]{10}$/.test(o.r)) knock(from, o.r, o.team);
+    });
+  });
+}
+function knock(from, rid, team) {
+  if (!X.idle()) return X.toast(from.name + (team ? ' wants help with a boss' : ' started a race') + '. Finish up and ask for another invite.');
+  X.sheet('<div class="center col">' + face(from.who, 'huge') + '<h2>' + esc(from.name) + (team ? ' needs help with a boss' : ' started a race') + '</h2></div><button class="btn main" data-a="go">Join in</button><button class="btn" data-a="x">Not now</button>', { go: function () { X.hide(); X.F.joinOnline(wire(from.gid), rid); }, x: X.hide });
+}
+function waiting() { return (X.S.inbox || []).map(function (m, i) { var o = X.F.decode(m.c); return o ? '<button class="item" data-a="inbox ' + i + '"><span class="pic">' + face(o.who) + '</span><span class="sp"><h3>' + esc(o.name) + (o.re ? ' answered your challenge' : ' challenged you') + '</h3><span class="soft small">' + (o.re ? 'See who won' : 'Beat ' + fmt(o.t)) + '</span></span>' + IC.next + '</button>' : ''; }).join(''); }
+function openMail(i) { var m = X.S.inbox.splice(i, 1)[0]; X.save(); if (m) X.F.openDare(m.c, m.from); }
+function answer(from, code) { return mail(from.gid, from.pid, { k: 'dare', c: code }).then(function () { X.toast('Your result is on its way to ' + from.name + '.'); }, function () { X.toast('Couldn’t send your result. Check your connection.'); }); }
+
+/* ---------- groups ---------- */
+function sum(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 46649; return ('00' + h.toString(36)).slice(-3); }
+function code(id) { return 'CAMP.' + id + '.' + sum(id); }
+function parse(t) { var m = /CAMP\.([a-z0-9]{24})\.([a-z0-9]{3})/.exec(t || ''); return m && sum(m[1]) === m[2] ? m[1] : null; }
+var WHAT = 'Members see your name, animal and scores. Use a nickname, and check with a parent first if you’re a kid.';
+function add(id, name) { if (!groups().some(function (g) { return g.id === id; })) groups().push({ id: id, name: name }); if (!X.R.fam.campG) X.R.fam.campG = id; X.save(); openId = id; X.show('group'); X.snd('coin'); return sync(); }
+function create() {
+  if (!X.F.me()) return X.F.person(null, create); if (groups().length >= 6) return X.toast('Six groups is the most you can be in.');
+  X.sheet('<h2>Start a group</h2><p class="soft">Rankings, challenges and races with people anywhere. ' + WHAT + '</p><label class="field-in">Group name<input id="gn" maxlength="24" autocomplete="off" placeholder="Family"></label><button class="btn main" data-a="ok">Start the group</button><button class="btn" data-a="x">Cancel</button>', { x: X.hide, ok: function (_, b) {
+    var n = clean($('#gn').value, 24), id = rand(24); if (!n) return X.toast('Give it a name first.'); b.disabled = true;
+    call('PUT', '/g/' + id + '/name', n).then(function () { X.hide(); add(id, n); invite(id); }, function () { b.disabled = false; X.toast('Couldn’t reach the internet. Try again.'); });
+  } });
+}
+function join(text) {
+  if (!X.F.me()) return X.F.person(null, function () { join(text); });
+  function go(t, b) {
+    var id = parse(t); if (!id) return X.toast('No invite found. Copy the whole message first.'); if (groups().some(function (g) { return g.id === id; })) { X.hide(); openId = id; return X.show('group'); } if (groups().length >= 6) return X.toast('Six groups is the most you can be in.');
+    if (b) b.disabled = true;
+    call('GET', '/g/' + id + '/name').then(function (n) { if (b) b.disabled = false; n = clean(n, 24); if (!n) return X.toast('That group doesn’t exist any more.'); X.sheet('<div class="center col">' + X.img('p_map', 'propbig') + '<h2>Join ' + esc(n) + '?</h2><p class="soft">' + WHAT + '</p></div><button class="btn main" data-a="yes">Join as ' + esc(X.F.me().name) + '</button><button class="btn" data-a="x">Not now</button>', { x: X.hide, yes: function () { X.hide(); add(id, n); } }); }, function () { if (b) b.disabled = false; X.toast('Couldn’t reach the internet. Try again.'); });
+  }
+  if (typeof text === 'string') return go(text); var N = X.N;
+  X.sheet('<h2>Join a group</h2><p class="soft">Copy the invite you were sent, then paste it here.</p>' + (N && N.paste ? '<button class="btn main" data-a="paste">Paste from clipboard</button>' : '') + '<label class="field-in">Or paste it yourself<textarea id="gc" rows="3"></textarea></label><div class="btns"><button class="btn" data-a="x">Close</button><button class="btn" data-a="ok">Join</button></div>', { x: X.hide, paste: function (_, b) { go(N.paste(), b); }, ok: function (_, b) { go($('#gc').value, b); } });
+}
+function find(id) { return groups().filter(function (g) { return g.id === id; })[0]; }
+function inviteText(g) { return '⛺ Join my Tentative group “' + g.name + '”!\nGet the game: ' + X.home() + '\nThen copy this whole message and tap Family, then Join a group.\n' + code(g.id); }
+function invite(id) { var g = find(id || openId); X.sheet('<h2>Invite people to ' + esc(g.name) + '</h2><p class="soft">Send this only to people you trust. Anyone who has it can join and change scores.</p><button class="btn main" data-a="s">' + IC.share + 'Send the invite</button><button class="btn" data-a="x">Later</button>', { s: function () { X.hide(); X.send(inviteText(g)); }, x: X.hide }); }
+function drop() {
+  var g = find(openId); X.sheet('<h2>Leave ' + esc(g.name) + '?</h2><p class="soft">Your name and scores are removed from the group. ' + (g.id === CIRCLE.id ? 'You can come back any time from Family.' : 'You’d need a new invite to come back.') + '</p><div class="btns"><button class="btn" data-a="no">Stay</button><button class="btn main" data-a="yes">Leave</button></div>', { no: X.hide, yes: function (_, b) {
+    b.disabled = true; call('DELETE', '/g/' + g.id + '/m/' + pid()).then(function () { X.S.groups = groups().filter(function (x) { return x.id !== g.id; }); if (g.id === CIRCLE.id) X.S.circle = 2; delete sent[g.id + pid()]; if (!X.R.people.some(function (p) { return (p.s.groups || []).some(function (x) { return x.id === g.id; }); })) { delete net()[g.id]; if (X.R.fam.campG === g.id) X.R.fam.campG = X.S.groups[0] ? X.S.groups[0].id : ''; } X.save(); X.hide(); X.show('family'); }, function () { b.disabled = false; X.toast('You need to be online to leave.'); });
+  } });
+}
+
+/* ---------- screens ---------- */
+function count(g) { return Object.keys(net()[g.id] || {}).length || 1; }
+function section() {
+  var N = X.N, inC = groups().some(function (g) { return g.id === CIRCLE.id; });
+  return '<h3>Groups <span class="soft small">online, anywhere</span></h3>' + waiting() + (inC ? '' : '<button class="btn main" data-a="circle">Connect with everyone</button>') + groups().map(function (g) { var l = net()[g.id] || {}; return '<button class="item" data-a="group ' + g.id + '"><span class="stackf">' + Object.keys(l).slice(0, 3).map(function (k) { return face(l[k].who); }).join('') + '</span><span class="sp"><h3>' + esc(g.name) + '</h3><span class="soft small">' + count(g) + ' camper' + (count(g) === 1 ? '' : 's') + '</span></span>' + IC.next + '</button>'; }).join('') + (N && N.getApp && groups().length ? '<button class="set" role="switch" aria-checked="' + !!(X.S.bell && N.watch) + '" data-a="bell"><span>Notifications<small>Challenges, and the new boss each week</small></span><i class="tog"></i></button>' : '') + '<div class="btns"><button class="btn" data-a="newgroup">Start a private group</button><button class="btn" data-a="joingroup">Join a group</button></div>';
+}
+var TABS = [['c', 'Week'], ['t', 'Daily'], ['bt', 'Boss'], ['z', 'Blitz'], ['h', 'Hike']];
+function page(top) {
+  var g = find(openId); if (!g) return '<div class="wrap">' + top('Group') + '<button class="btn" data-a="tab family">Back to Family</button></div>';
+  var m = net()[g.id] || {}, me = pid(), wk = X.monday(), t = X.today(), all = shown(m); if (!m[me]) all.push(theirs(me, { at: Date.now(), d: JSON.stringify(mine()) }));
+  var val = { c: function (p) { return p.k === wk ? p.c : 0; }, t: function (p) { return p.d === t ? p.t : 0; }, bt: function (p) { return p.bk === wk ? p.bt : 0; }, z: function (p) { return p.z; }, h: function (p) { return p.h; } }[tab], time = tab === 't' || tab === 'bt';
+  all.sort(function (a, b) { var x = val(a), y = val(b); if (!x || !y) return (y ? 1 : 0) - (x ? 1 : 0) || a.name.localeCompare(b.name); return tab === 'bt' && a.bs !== b.bs ? a.bs - b.bs : time ? x - y : y - x; });
+  var tot = all.reduce(function (n, p) { return n + p.sv; }, 0), rank = 0;
+  return '<div class="wrap"><button class="btn slim" data-a="tab family">' + IC.back + 'Family</button>' + top(esc(g.name)) + '<p class="soft small">' + (state === 'offline' ? 'Offline. Showing the last scores.' : count(g) + ' campers, ' + tot + ' boards solved together') + '</p><div class="btns"><button class="btn main" data-a="gplay">Play together</button><button class="btn" data-a="' + (g.id === CIRCLE.id ? 'invite' : 'ginvite') + '">' + IC.share + 'Invite</button></div>' + X.goalBox(all, g.id) +
+    '<div class="seg" role="group" aria-label="Ranking">' + TABS.map(function (x) { return '<button data-a="gtab ' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><p class="soft small">' + { c: 'Boards solved since Monday', t: 'Today’s daily, fastest first', bt: 'This week’s boss, fastest first', z: 'Best Blitz', h: 'Best Long Hike' }[tab] + '</p>' +
+    '<div class="board-list">' + all.map(function (p) { var v = val(p); return '<div' + (p.pid === me ? ' class="self"' : '') + '><b class="rank">' + (v ? ++rank : '') + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + (p.pid === me ? ' <span class="soft small">you</span>' : '') + (tab === 'bt' && v && p.bs ? ' <span class="soft small">gentle</span>' : '') + '</span><b>' + (v ? time ? fmt(v) : v : '–') + '</b>' + (p.pid === me ? '' : '<button class="icon" data-a="gwho ' + p.pid + '" aria-label="Challenge or cheer ' + esc(p.name) + '">' + IC.next + '</button>') + '</div>'; }).join('') + '</div>' +
+    (X.R.fam.campG === g.id ? '<p class="soft small">This group helps build your camp.</p>' : '<button class="btn" data-a="gcamp">Build my camp with this group</button>') + '<button class="btn" data-a="gleave">Leave this group</button></div>';
+}
+function poke(id) {
+  var g = find(openId), p = (net()[g.id] || {})[id]; if (!p) return; var l = X.F.lastSolved();
+  X.sheet('<div class="center col">' + face(p.who, 'huge') + '<h2>' + esc(p.name) + '</h2></div><div class="cheers">' + CHEERS.map(function (c, i) { return '<button data-a="c ' + i + '" aria-label="Send ' + c + '">' + c + '</button>'; }).join('') + '</div><h3>Challenge ' + esc(p.name) + '</h3>' + (l.length ? '<p class="soft small">Pick a board you’ve solved. They race your time.</p>' + l.slice(0, 4).map(function (s, i) { return '<button class="item" data-a="d ' + i + '"><span class="sp"><h3>' + s.p.title + '</h3><span class="soft small">' + X.size(s.p) + '</span></span><b>' + fmt(X.F.total(s)) + '</b></button>'; }).join('') : '<p class="soft">Solve a board first, then send it from here.</p>') + '<button class="btn" data-a="hide">Hide ' + esc(p.name) + '</button><button class="btn" data-a="x">Close</button>',
+    { hide: function () { X.S.hide[id] = 1; X.save(); X.hide(); X.show('group'); X.toast(p.name + ' is hidden from you.'); }, x: X.hide, c: function (i) { mail(g.id, id, { k: 'cheer', i: +i }).then(function () { X.toast(CHEERS[i] + ' sent'); }, function () { X.toast('Couldn’t send. Check your connection.'); }); }, d: function (i) { X.hide(); mail(g.id, id, { k: 'dare', c: X.F.dareCode(l[i]) }).then(function () { X.toast('Challenge sent to ' + p.name + '.'); }, function () { X.toast('Couldn’t send. Check your connection.'); }); } });
+}
+function together() {
+  var g = find(openId), others = shown(net()[g.id] || {}).filter(function (p) { return p.pid !== pid(); }).sort(function (a, b) { return b.at - a.at; }).slice(0, 24).map(function (p) { return p.pid; }); if (!others.length) return X.toast('Invite someone to the group first.'); var on = {};
+  function row() { return others.map(function (k) { var p = net()[g.id][k]; return '<button data-a="p ' + k + '" class="' + (on[k] ? 'on' : '') + '" aria-pressed="' + !!on[k] + '">' + face(p.who) + esc(p.name) + '</button>'; }).join(''); }
+  function go(team) { var l = Object.keys(on).filter(function (k) { return on[k]; }); if (!l.length) return X.toast('Pick who to invite.'); X.hide(); var rid = rand(10); X.F.hostOnline(wire(g.id), rid, team, function () { l.forEach(function (k) { mail(g.id, k, { k: 'room', r: rid, team: team ? 1 : 0 }).catch(function () {}); }); }); }
+  if (others.length === 1) on[others[0]] = 1;
+  X.sheet('<h2>Play together</h2><p class="soft">Pick up to 7 people. They need the game open, so text them first.</p><div class="people">' + row() + '</div><button class="btn main" data-a="race">Race each other</button><button class="btn main" data-a="team">Team up on a boss</button><button class="btn" data-a="x">Close</button>', { p: function (k) { if (!on[k] && Object.keys(on).filter(function (q) { return on[q]; }).length >= 7) return X.toast('Seven is the most.'); on[k] = !on[k]; $('#sheet .people').innerHTML = row(); }, race: function () { go(false); }, team: function () { go(true); }, x: X.hide });
+}
+
+/* ---------- a room: the same messages as a Wi-Fi race, carried by the database ---------- */
+function wire(gid) {
+  var path, src = null, queue = [], sending = false, dead = false, ids = {}, back = {}, seen = {}, next = 1, me = rand(12), host = false, beat = null, last = 0, W = { online: true };
+  function up(kind, id, text) { if (!dead) setTimeout(function () { window.onLink(kind, id, text); }, 0); }
+  function flush() { // one write at a time keeps messages in order; everything waiting goes in one write
+    if (sending || !queue.length || dead) return; sending = true; var b = [], n = 0; while (queue.length && (n += queue[0][1].length * 1.2 + 24) < 4000 || !b.length) b.push(queue.shift());
+    var id = key(), way = host ? 'down' : 'up', tries = 0;
+    (function put() { call('PUT', path + '/' + way + '/' + id, note({ f: me, b: b })).then(function () { sending = false; if (host) setTimeout(function () { if (!dead) call('DELETE', path + '/' + way + '/' + id).catch(function () {}); }, 25000); flush(); }, function () { if (dead) return; if (++tries > 4) { up('left', 0, ''); return; } setTimeout(put, 700 * tries); }); })();
+  }
+  function got(id, v) {
+    var o = v && open1(v); if (!o || !Array.isArray(o.b) || typeof o.f !== 'string' || o.f === me) return;
+    if (host) { if (!ids[o.f]) { if (next > 7) return; ids[o.f] = next; back[next++] = o.f; } var n = ids[o.f]; seen[n] = Date.now(); call('DELETE', path + '/up/' + id).catch(function () {}); o.b.forEach(function (x) { if (typeof x[1] === 'string') up('msg', n, x[1]); }); }
+    else { last = Date.now(); o.b.forEach(function (x) { if ((!x[0] || x[0] === me) && typeof x[1] === 'string') up('msg', 0, x[1]); }); }
+  }
+  function listen(way, ready) {
+    var first = true; src = new EventSource(BASE + path + '/' + way + '.json');
+    src.addEventListener('put', function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.path === '/') { if (first) { first = false; ready(); if (host) Object.keys(m.data || {}).sort().forEach(function (k) { got(k, m.data[k]); }); } else if (m.data === null && !host) { up('left', 0, ''); } else if (m.data) Object.keys(m.data).sort().forEach(function (k) { got(k, m.data[k]); }); return; }
+      if (m.data) got(m.path.slice(1), m.data);
+    });
+    src.addEventListener('cancel', function () { up(first ? 'fail' : 'left', 0, 'nocode'); });
+    var t = setTimeout(function () { if (first) up('fail', 0, 'nonet'); }, 12000); W.stopWait = function () { clearTimeout(t); };
+  }
+  W.host = function (rid) { host = true; path = '/g/' + gid + '/room/' + rid; listen('up', function () { up('open', 0, ''); }); beat = setInterval(function () { Object.keys(seen).forEach(function (n) { if (Date.now() - seen[n] > 40000) { delete seen[n]; delete ids[back[n]]; up('left', +n, ''); } }); }, 5000); };
+  W.join = function (rid) { path = '/g/' + gid + '/room/' + rid; last = Date.now(); var heard = false; listen('down', function () { last = Date.now(); up('open', 0, ''); }); beat = setInterval(function () { if (Date.now() - last > (heard ? 40000 : 14000)) up(heard ? 'left' : 'fail', 0, 'gone'); }, 2000); var g0 = got; got = function (id, v) { heard = true; g0(id, v); }; };
+  W.send = function (t) { queue.push([0, t]); flush(); };
+  W.sendTo = function (id, t) { if (back[id]) { queue.push([back[id], t]); flush(); } };
+  W.unlink = function () { if (dead) return; dead = true; clearInterval(beat); if (W.stopWait) W.stopWait(); if (src) src.close(); if (host) call('DELETE', path).catch(function () {}); };
+  return W;
+}
+return { CIRCLE: CIRCLE, welcome: welcome, ask: ask, compare: compare, rank: rank, bell: bell, section: section, page: page, create: create, join: join, parse: parse, invite: invite, leave: drop, open: function (id) { openId = id; X.show('group'); sync(); }, setTab: function (t) { tab = t; }, poke: poke, together: together, inbox: openMail, answer: answer, people: people, campCount: campCount, dirty: dirty, sync: sync, build: function () { X.R.fam.campG = openId; X.save(); X.toast('This group now builds your camp.'); }, count: function () { return (X.S.inbox || []).length; }, code: code, get state() { return state; } };
+};

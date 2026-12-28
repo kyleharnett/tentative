@@ -1,0 +1,1 @@
+var GAME = { number: 11, name: "3.4", notes: "Connect with everyone in one tap and see how you compare on the Camp screen. Make your own boards and send them. A weekly goal for the whole group. Share your camp story. The game now runs on iPhones and computers too. Optional notifications for challenges." };
