@@ -10,10 +10,10 @@ function $(s) { return document.querySelector(s); }
 var BAD = /[\u0000-\u001f<>]/g;
 function clean(t, n) { return String(t === undefined || t === null ? '' : t).replace(BAD, '').trim().slice(0, n); }
 function person(p, then) { // add or edit a player
-  var first = !R().people.length, join = first && !p && !then && !window.TL_QUIET, both = false, hat = p && p.who.split('+')[1] ? '+' + p.who.split('+')[1] : '', who = p ? p.who.split('+')[0] : WHO.filter(function (w) { return !R().people.some(function (x) { return x.who.split('+')[0] === w; }); })[0] || 'bear', kid = false;
+  var first = !R().people.length, join = !p && !window.TL_QUIET, both = false, hat = p && p.who.split('+')[1] ? '+' + p.who.split('+')[1] : '', who = p ? p.who.split('+')[0] : WHO.filter(function (w) { return !R().people.some(function (x) { return x.who.split('+')[0] === w; }); })[0] || 'bear', kid = false;
   function faces() { return WHO.map(function (w) { return '<button data-a="w ' + w + '" class="' + (w === who ? 'on' : '') + '" aria-label="' + w + '" aria-pressed="' + (w === who) + '">' + face(w) + '</button>'; }).join(''); }
   sheet('<h2>' + (p ? 'Your player' : first ? 'Who’s camping?' : 'New camper') + '</h2>' + (first && !p ? '<p class="soft">Pick an animal and a name. You can add the rest of the family later, each with their own progress.</p>' : '') + '<div class="faces">' + faces() + '</div><label class="field-in">Name<input id="pn" maxlength="14" autocomplete="off" value="' + esc(p ? p.name : '') + '"></label>' +
-    (p ? '' : '<button class="set" role="switch" aria-checked="false" data-a="kid"><span>Little camper<small>No lives to lose. Good for kids learning the rules.</small></span><i class="tog"></i></button>') + (join ? '<p class="soft small">Connect to compare scores and race friends and family. Anyone with the game can see this name, animal and scores, so use a nickname. Kids, ask a parent first.</p><button class="btn main" data-a="both">Set up camp and connect</button>' : '') + '<button class="btn' + (join ? '' : ' main') + '" data-a="ok">' + (p ? 'Save' : join ? 'Set up camp, stay offline' : 'Set up camp') + '</button>' + (first || p ? '' : '<button class="btn" data-a="no">Cancel</button>'),
+    (p ? '' : '<button class="set" role="switch" aria-checked="false" data-a="kid"><span>Little camper<small>No lives to lose. Good for kids learning the rules.</small></span><i class="tog"></i></button>') + (join ? '<p class="soft small">Connect to compare scores and race friends and family. Anyone with the game can see this name, animal and scores, so use a nickname. Kids, ask a parent first.</p><button class="btn main" data-a="both">' + (first ? 'Set up camp and connect' : 'Add and connect') + '</button>' : '') + '<button class="btn' + (join ? '' : ' main') + '" data-a="ok">' + (p ? 'Save' : join ? (first ? 'Set up camp, stay offline' : 'Add, stay offline') : 'Set up camp') + '</button>' + (first || p ? '' : '<button class="btn" data-a="no">Cancel</button>'),
     { w: function (w) { who = w; $('.faces').innerHTML = faces(); }, kid: function (_, b) { kid = !kid; b.setAttribute('aria-checked', kid); }, no: hide,
       both: function () { both = true; this.ok(); both = false; },
       ok: function () {
@@ -21,7 +21,7 @@ function person(p, then) { // add or edit a player
         if (R().people.some(function (x) { return x !== p && x.name.toLowerCase() === n.toLowerCase(); })) return toast('Someone here already uses that name.');
         if (p) { p.name = n; p.who = who + hat; }
         else { p = { id: R().next++, name: n, who: who, s: first ? X.S : X.fresh() }; if (kid) p.s.set.nolives = true; R().people.push(p); R().cur = p.id; X.use(p.s); }
-        X.save(); hide(); if (then) then(); else X.show(first ? 'camp' : 'family'); if (join) { if (both) X.connect(); else { X.S.circle = 2; X.save(); } }
+        X.save(); hide(); if (join) { if (both) X.connect(null, true); else { X.S.circle = 2; X.save(); } } if (then) then(both); else X.show(first ? 'camp' : 'family');
       } }, null, first ? function () { toast('Add a name to start.'); } : hide);
 }
 function pick(id) {

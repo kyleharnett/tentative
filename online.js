@@ -82,21 +82,22 @@ function compare() { // the card on the Camp screen
   return '<button class="item cmp" data-a="group ' + (groups().filter(function (g) { return g.id === X.R.fam.campG; })[0] || groups()[0]).id + '"><span class="sp"><h3>' + head + '</h3><span class="cmprow">' + l.slice(from, from + 3).map(function (x, k) { return '<span class="' + (x.p.pid === me ? 'me' : '') + '">' + face(x.p.who) + '<b>' + x.n + '</b><small>' + (x.n ? place(from + k + 1) + ' ' : '') + esc(x.p.pid === me ? 'You' : x.p.name) + '</small></span>'; }).join('') + '</span></span>' + IC.next + '</button>';
 }
 function welcome() { // asked once per player, on the Camp screen
-  if (window.TL_QUIET || !X.F.me() || !X.S.seen || !X.idle() || !X.atCamp()) return; if (X.S.circle === 1) return offerBell(); if (X.S.circle) return; if (groups().some(function (g) { return g.id === CIRCLE.id; })) { X.S.circle = 1; return; } if (!groups().length) ask();
+  if (window.TL_QUIET || !X.F.me() || !X.S.seen || !X.idle() || !X.atCamp()) return; if (X.S.circle === 1) return offerBell(); if (X.S.circle) return; if (groups().some(function (g) { return g.id === CIRCLE.id; })) { X.S.circle = 1; return; } if (!linking) ask();
 }
 function connected() { return groups().some(function (g) { return g.id === CIRCLE.id; }); }
-function connect(then) { // one tap: into the shared group, and notifications on
-  if (!X.F.me()) return X.F.person(null, function () { connect(then); }); if (connected()) return X.show('family');
+var linking = false;
+function connect(then, quiet) { // one tap: into the shared group, and notifications on
+  if (!X.F.me()) return X.F.person(null, function (b) { if (!b) connect(then); }); if (linking) return; if (connected()) { if (!quiet) X.show('family'); return; } linking = true;
   call('GET', '/g/' + CIRCLE.id + '/name').then(function (n) { return n ? 0 : call('PUT', '/g/' + CIRCLE.id + '/name', CIRCLE.name); }).then(function () {
-    X.S.circle = 1; X.S.groups = [{ id: CIRCLE.id, name: CIRCLE.name }].concat(groups()); X.R.fam.campG = X.R.fam.campG || CIRCLE.id; var N = X.N; if (N && N.watch) { X.S.bell = 1; N.allowNotes(); } X.save(); if (then) then(true); X.snd('coin'); X.toast('You’re connected!'); if (X.idle() && !X.atCamp()) X.show('family'); return sync();
-  }, function () { if (then) then(false); X.toast('Couldn’t connect. Check your internet, then tap Connect me in Family.'); });
+    linking = false; X.S.circle = 1; if (!connected()) X.S.groups = [{ id: CIRCLE.id, name: CIRCLE.name }].concat(groups()); X.R.fam.campG = X.R.fam.campG || CIRCLE.id; var N = X.N; if (N && N.watch) { X.S.bell = 1; N.allowNotes(); } X.save(); if (then) then(true); X.snd('coin'); X.toast('You’re connected!'); if (!quiet && X.idle() && !X.atCamp()) X.show('family'); return sync();
+  }, function () { linking = false; if (then) then(false); X.toast('Couldn’t connect. Check your internet, then tap Connect me in Family.'); });
 }
 function offerBell() { // once, for people who connected before notifications existed
   var N = X.N; if (!N || !N.getApp) return; var old = !N.instant, step = old ? 2 : 3; if (X.S.feat.bell >= step || (!old && X.S.bell)) return; X.S.feat.bell = step; X.save();
   X.sheet('<div class="center col">' + X.img('p_lantern_on', 'propbig') + '<h2>Know when you’re invited</h2><p class="soft">Get a notification when someone challenges you or wants to race.' + (old ? ' This needs the newest app. Install it over this one and your progress stays.' : '') + '</p></div><button class="btn main" data-a="go">' + (old ? 'Download the new app' : 'Turn on notifications') + '</button><button class="btn" data-a="x">Not now</button>', { x: X.hide, go: function () { X.hide(); if (old) N.getApp(); else bell(); } });
 }
 function ask() {
-  if (!X.F.me()) return X.F.person(null, ask); var kid = X.S.set.nolives;
+  if (!X.F.me()) return X.F.person(null, function (b) { if (!b) ask(); }); var kid = X.S.set.nolives;
   X.sheet('<div class="center col">' + X.img('p_trophy', 'propbig') + '<h2>See how you compare</h2><p class="soft">Connect with friends and family who play, to compare scores, send challenges and race.</p><p class="soft small">They’ll see <b>' + esc(X.F.me().name) + '</b>, your animal and your scores. The game has a public download page, so use a nickname.' + (kid ? ' Kids, ask a parent first.' : '') + '</p></div><button class="btn main" data-a="yes">Connect me</button><button class="btn" data-a="name">Change my name first</button><button class="btn" data-a="no">Not now</button>',
     { yes: function (_, b) { b.disabled = true; connect(function (ok) { b.disabled = false; if (ok) X.hide(); }); }, name: function () { X.F.person(X.F.me(), ask); }, no: function () { X.S.circle = 2; X.save(); X.hide(); } }, function () { X.S.circle = 2; X.save(); });
 }
@@ -140,12 +141,12 @@ function create() {
     call('PUT', '/g/' + id + '/name', n).then(function () { X.hide(); add(id, n); invite(id); }, function () { b.disabled = false; X.toast('Couldn’t reach the internet. Try again.'); });
   } });
 }
-function join(text) {
-  if (!X.F.me()) return X.F.person(null, function () { join(text); });
+function join(text, auto) {
+  if (!X.F.me()) return X.F.person(null, function (b) { join(text, b); });
   function go(t, b) {
     var id = parse(t); if (!id) return X.toast('No invite found. Copy the whole message first.'); if (groups().some(function (g) { return g.id === id; })) { X.hide(); openId = id; return X.show('group'); } if (groups().length >= 6) return X.toast('Six groups is the most you can be in.');
     if (b) b.disabled = true;
-    call('GET', '/g/' + id + '/name').then(function (n) { if (b) b.disabled = false; n = clean(n, 24); if (!n) return X.toast('That group doesn’t exist any more.'); X.sheet('<div class="center col">' + X.img('p_map', 'propbig') + '<h2>Join ' + esc(n) + '?</h2><p class="soft">' + WHAT + '</p></div><button class="btn main" data-a="yes">Join as ' + esc(X.F.me().name) + '</button><button class="btn" data-a="x">Not now</button>', { x: X.hide, yes: function () { X.hide(); add(id, n); } }); }, function () { if (b) b.disabled = false; X.toast('Couldn’t reach the internet. Try again.'); });
+    call('GET', '/g/' + id + '/name').then(function (n) { if (b) b.disabled = false; n = clean(n, 24); if (!n) return X.toast('That group doesn’t exist any more.'); function yes(all) { X.hide(); if (all) connect(null, true); else if (!connected()) X.S.circle = 2; add(id, n); } if (auto) return yes(true); var all = !connected(); X.sheet('<div class="center col">' + X.img('p_map', 'propbig') + '<h2>Join ' + esc(n) + '?</h2><p class="soft">' + (all ? 'You’ll also be connected for scores, challenges and races. Anyone with the game can see your name, animal and scores, so use a nickname. Kids, ask a parent first.' : WHAT) + '</p></div><button class="btn main" data-a="yes">Join as ' + esc(X.F.me().name) + '</button>' + (all ? '<button class="btn" data-a="only">Join just this group</button>' : '') + '<button class="btn" data-a="x">Not now</button>', { x: X.hide, yes: function () { yes(all); }, only: function () { yes(false); } }); }, function () { if (b) b.disabled = false; X.toast('Couldn’t reach the internet. Try again.'); });
   }
   if (typeof text === 'string') return go(text); var N = X.N;
   X.sheet('<h2>Join a group</h2><p class="soft">Copy the invite you were sent, then paste it here.</p>' + (N && N.paste ? '<button class="btn main" data-a="paste">Paste from clipboard</button>' : '') + '<label class="field-in">Or paste it yourself<textarea id="gc" rows="3"></textarea></label><div class="btns"><button class="btn" data-a="x">Close</button><button class="btn" data-a="ok">Join</button></div>', { x: X.hide, paste: function (_, b) { go(N.paste(), b); }, ok: function (_, b) { go($('#gc').value, b); } });

@@ -1,1 +1,1 @@
-var GAME = { number: 12, name: "3.5", notes: "Connect with friends and family in one tap, and see their scores right on the Family screen. Invites and challenges are now links. Just tap one to join. Get a notification the moment someone invites you." };
+var GAME = { number: 13, name: "3.6", notes: "Joining a group now connects you to everything in one tap. That covers scores, challenges, races and notifications. The same goes for anyone you add in Family." };
