@@ -27,7 +27,8 @@ It needs Android 7 or newer.
 - Free, with no ads, accounts or purchases.
 - Works offline. It goes online to check for updates and, if you connect or join a group, to share scores.
 - The game asks each player once whether to connect with friends and family. If you say yes, anyone else with the game who connects can see your nickname, animal and scores. Use a nickname, not your full name. You can leave any time from **Family**.
-- For just your own people, open **Family** and start a private group.
+- On Android, connecting turns on notifications for invites and challenges. The game keeps a quiet connection open to receive them. You can turn it off in **Family**.
+- For just your own people, open **Family** and start a private group. People join by tapping your link.
 - To race on the same Wi-Fi (Android), open **Family** and tap **On the same Wi-Fi**.
 
 The game updates itself from `update.txt`, `update.sig` and `game.zip`. They are signed, so please don't edit or rename them.

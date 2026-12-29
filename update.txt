@@ -1,5 +1,5 @@
-number=11
-version=3.4
+number=12
+version=3.5
 needs=2
-sha256=750eb29b4e68e5f4b572fbf2793ec7dc12f4810a200bb11273151d1c2ba2b8f0
-notes=Connect with everyone in one tap and see how you compare on the Camp screen. Make your own boards and send them. A weekly goal for the whole group. Share your camp story. The game now runs on iPhones and computers too. Optional notifications for challenges.
+sha256=d477a886dee683d3a9f18603f99c8fdb1da3fe6d399cc9da448d552e0f11e61c
+notes=Connect with friends and family in one tap, and see their scores right on the Family screen. Invites and challenges are now links. Just tap one to join. Get a notification the moment someone invites you.
