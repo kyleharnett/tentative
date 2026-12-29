@@ -64,16 +64,17 @@ function make(bd, P, look) {
   bd.innerHTML = h; V.cells = [].slice.call(bd.querySelectorAll('.cell'));
   for (i = 0; i < n; i++) loops.push(outline(P, i));
   V.paint = function () {
-    var L = look(), col = choose(P, L.set), cv = bd.firstChild, w = bd.clientWidth, k = Math.min(3, root.devicePixelRatio || 1), x = cv.getContext('2d'), u = w / n, gap = u * .035 + .6, rad = u * .17, deep = Math.max(3, u * .1), fr = 9, pad = 26, lift = deep * .6, g, d;
+    var L = look(), Fr = L.frame || FRAMES.timber.c, col = choose(P, L.set), cv = bd.firstChild, w = bd.clientWidth, k = Math.min(3, root.devicePixelRatio || 1), x = cv.getContext('2d'), u = w / n, gap = u * .035 + .6, rad = u * .17, deep = Math.max(3, u * .1), fr = 9, pad = 26, lift = deep * .6, g, d;
     V.names = col.map(function (c) { return c.name; }); bd.classList.toggle('pat', L.contrast); if (!w) return;
     cv.width = cv.height = Math.round((w + pad * 2) * k); cv.style.cssText = 'left:' + -pad + 'px;top:' + -pad + 'px;width:' + (w + pad * 2) + 'px;height:' + (w + pad * 2) + 'px';
     x.setTransform(k, 0, 0, k, pad * k, pad * k);
     // a planed timber frame around dark earth
     function slab(q, r, d) { x.beginPath(); x.moveTo(-q + r, -q + d); x.arcTo(w + q, -q + d, w + q, w + q + d, r); x.arcTo(w + q, w + q + d, -q, w + q + d, r); x.arcTo(-q, w + q + d, -q, -q + d, r); x.arcTo(-q, -q + d, w + q, -q + d, r); x.closePath(); }
-    x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 12 * k; x.shadowOffsetY = 5 * k; x.fillStyle = '#4A2811'; slab(fr, 15, 5); x.fill(); x.restore();
-    x.save(); slab(fr, 15, 0); x.clip(); var wd = x.createLinearGradient(0, -fr, 0, w + fr); wd.addColorStop(0, '#C98A52'); wd.addColorStop(1, '#9A5C2D'); x.fillStyle = wd; x.fillRect(-fr, -fr, w + 2 * fr, w + 2 * fr);
+    x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 12 * k; x.shadowOffsetY = 5 * k; x.fillStyle = Fr[2]; slab(fr, 15, 5); x.fill(); x.restore();
+    x.save(); slab(fr, 15, 0); x.clip(); var wd = x.createLinearGradient(0, -fr, 0, w + fr); wd.addColorStop(0, Fr[0]); wd.addColorStop(1, Fr[1]); x.fillStyle = wd; x.fillRect(-fr, -fr, w + 2 * fr, w + 2 * fr);
+    if (Fr[4]) { x.strokeStyle = Fr[4]; x.lineWidth = 9; x.beginPath(); for (g = -w - 40; g < w * 2 + 40; g += 24) { x.moveTo(g, -fr); x.lineTo(g + w + 2 * fr, w + fr); } x.stroke(); }
     if (TEX.wood) { x.globalCompositeOperation = 'overlay'; x.globalAlpha = .3; x.drawImage(TEX.wood, -fr, -fr, w + 2 * fr, w + 2 * fr); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
-    x.lineWidth = 2; x.strokeStyle = 'rgba(255,232,196,.75)'; slab(fr - 1, 14, .4); x.stroke(); x.restore();
+    x.lineWidth = 2; x.strokeStyle = Fr[3]; x.globalAlpha = .75; slab(fr - 1, 14, .4); x.stroke(); x.globalAlpha = 1; x.restore();
     slab(2.5, 8, 0); x.fillStyle = '#24160C'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = 'rgba(40,18,4,.8)'; x.stroke();
     function trace(g, dy) {
       x.beginPath();

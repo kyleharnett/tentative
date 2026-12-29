@@ -59,9 +59,9 @@ function goalBox(list, gid) {
 /* ---------- camp story ---------- */
 function story() {
   var s = X.S, st = s.st, m = X.F.me(), bosses = Object.keys(s.boss || {}).length, best = Object.keys(s.best).map(function (k) { return { k: k, b: s.best[k].b, n: parseInt(k, 10) }; }).sort(function (a, b) { return b.n - a.n || a.b - b.b; })[0], clean = st.solved ? Math.round(st.flawless / st.solved * 100) : 0;
-  var rows = [[st.solved, 'boards solved'], [clean + '%', 'without a mistake'], [st.longest, 'day best streak'], [bosses + '/5', 'bosses beaten'], [s.blitz || 0, 'best Blitz'], [Object.keys(s.badges || {}).length, 'badges']];
+  var rows = [[st.solved, 'boards solved'], [clean + '%', 'without a mistake'], [st.longest, 'day best streak'], [bosses + '/' + X.bosses(), 'bosses beaten'], [s.blitz || 0, 'best Blitz'], [Object.keys(s.badges || {}).length, 'badges']];
   X.sheet('<div class="story">' + X.img('camp_night' + X.stage(), 'storybg') + '<div class="storyin">' + face(m.who, 'huge') + '<h2>' + esc(m.name) + '’s camp story</h2><div class="storyg">' + rows.map(function (r) { return '<div><b>' + r[0] + '</b>' + r[1] + '</div>'; }).join('') + '</div>' + (best ? '<p>Fastest ' + best.n + '×' + best.n + ': ' + X.fmt(best.b) + '</p>' : '') + '</div></div><button class="btn main" data-a="s">' + IC.share + 'Share it</button><button class="btn" data-a="x">Close</button>',
-    { x: X.hide, s: function () { X.send('🏕️ ' + m.name + '’s camp story in Tentative\n⛺ ' + st.solved + ' boards solved, ' + clean + '% without a mistake\n🔥 Best streak: ' + st.longest + ' days\n🐻 Bosses beaten: ' + bosses + ' of 5\n' + X.home()); } });
+    { x: X.hide, s: function () { X.send('🏕️ ' + m.name + '’s camp story in Tentative\n⛺ ' + st.solved + ' boards solved, ' + clean + '% without a mistake\n🔥 Best streak: ' + st.longest + ' days\n🐻 Bosses beaten: ' + bosses + ' of ' + X.bosses() + '\n' + X.home()); } });
 }
 return { maker: maker, story: story, goalBox: goalBox, goal: goal, grade: grade, get E() { return E; }, close: function () { E = null; } };
 };

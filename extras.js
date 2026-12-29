@@ -16,6 +16,8 @@ var BADGES = [
   ['week', 'Bounty hunter', 'Beat a weekly boss', 'boss_raccoon', function () { return f('week'); }, 'party'],
   ['blitz', 'Quick pegs', 'Clear 10 boards in one Blitz', 'p_duel', function () { return X.S.blitz >= 10; }, 'cap'],
   ['hike', 'Long hauler', 'Clear 6 boards in one Long Hike', 'p_map', function () { return X.S.hike >= 6; }],
+  ['posse', 'Trail legend', 'Beat 12 bosses', 'boss_captain', function () { return Object.keys(X.S.boss || {}).length >= 12; }],
+  ['granny', 'Granny’s favourite', 'Beat Granny Grizz', 'boss_granny', function () { return boss('granny'); }],
   ['team', 'Better together', 'Beat a boss as a team', 'boss_moose', function () { return f('team'); }],
   ['maker', 'Map maker', 'Make a board that works', 'p_map', function () { return f('maker'); }],
   ['goal', 'All together', 'Help reach a weekly group goal', 'p_cal', function () { return f('goal'); }],
@@ -24,7 +26,7 @@ var BADGES = [
 function check() { // hand out anything newly earned
   if (!X.F.me()) return; var got = X.S.badges = X.S.badges || {}, fresh = BADGES.filter(function (b) { return !got[b[0]] && b[4](); }); if (!fresh.length) return;
   fresh.forEach(function (b) { got[b[0]] = 1; if (b[5] && X.S.own.hat.indexOf(b[5]) < 0) X.S.own.hat.push(b[5]); }); X.save();
-  var b = fresh[0]; X.toast(fresh.length > 1 ? fresh.length + ' badges earned. See them in Pack.' : 'Badge earned: ' + b[1] + (b[5] ? '. You also got the ' + HATS[b[5]].name.toLowerCase() + '!' : '')); X.snd('coin');
+  var b = fresh[0]; X.toast(fresh.length > 1 ? fresh.length + ' badges earned. See them in Store.' : 'Badge earned: ' + b[1] + (b[5] ? '. You also got the ' + HATS[b[5]].name.toLowerCase() + '!' : '')); X.snd('coin');
 }
 function grid() { var got = X.S.badges || {}, n = Object.keys(got).length; return '<h3>Badges <span class="soft small">' + n + ' of ' + BADGES.length + '</span></h3><div class="badges">' + BADGES.map(function (b, i) { return '<button data-a="badge ' + i + '" class="' + (got[b[0]] ? 'got' : '') + '" aria-label="' + b[1] + (got[b[0]] ? ', earned' : ', not earned yet') + '"><span class="medal">' + X.img(b[3]) + '</span>' + b[1] + '</button>'; }).join('') + '</div>'; }
 function tell(i) { var b = BADGES[i], g = (X.S.badges || {})[b[0]]; X.toast(b[2] + (g ? '. Earned!' : '.') + (b[5] ? ' Reward: ' + HATS[b[5]].name.toLowerCase() + '.' : '')); }

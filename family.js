@@ -160,8 +160,9 @@ function wifi() {
 function start(role) { var m = me(); LK = { role: role, me: role === 'host' ? 0 : -1, code: '', players: {}, state: 'lobby', d: 'E', order: 0, kin: {}, mode: 'race', boss: 0, soft: false }; if (role === 'host') LK.players[0] = { name: m.name, who: m.who, c: 0, done: 0, t: 0 }; wait(role === 'host' ? 'Opening the race' : 'Looking for the race'); }
 function shut() { if (W && W.unlink) W.unlink(); W = N; }
 function hostOnline(w, rid, team, ready) { shut(); W = w; start('host'); LK.mode = team ? 'team' : 'race'; LK.ready = ready; W.host(rid); }
-function joinOnline(w, rid) { shut(); W = w; start('guest'); W.join(rid); }
-function wait(t) { sheet('<div class="center col">' + X.img('p_compass', 'propbig') + '<h2>' + t + '</h2></div><button class="btn" data-a="x">Cancel</button>', { x: function () { leave(false); } }, null, function () { leave(false); }); }
+function joinOnline(w, rid, name) { shut(); W = w; start('guest'); LK.from = clean(name, 14); wait('Joining ' + (LK.from ? esc(LK.from) : 'the race')); W.join(rid); }
+function stay() { toast('Tap Leave to close this.'); } // a stray tap or the back button must not close a room
+function wait(t, more) { sheet('<div class="center col">' + X.img('p_compass', 'propbig') + '<h2>' + t + '</h2>' + (more ? '<p class="soft">' + more + '</p>' : '') + '</div><button class="btn" data-a="x">Cancel</button>', { x: function () { leave(false); } }, null, function () { toast('Tap Cancel to stop.'); }); }
 var W = N; // whatever carries a race: this phone's Wi-Fi link, or an online room
 function tell(o) { if (W && W.send) W.send(JSON.stringify(o)); }
 function cast() { tell({ k: 'room', p: LK.players, s: LK.state }); redraw(); }
@@ -172,7 +173,7 @@ function lobby() {
     '<div class="people">' + ids.map(function (k) { var p = LK.players[k]; return '<span>' + face(p.who) + esc(p.name) + '</span>'; }).join('') + '</div>' +
     (host && W.sendTo ? '<div class="seg" role="group" aria-label="Mode">' + [['race', 'Race each other'], ['team', 'Team up']].map(function (m) { return '<button data-a="m ' + m[0] + '" class="' + (LK.mode === m[0] ? 'on' : '') + '" aria-pressed="' + (LK.mode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' : '') +
     (host && LK.mode === 'team' ? '<div class="foes">' + X.Q.BOSSES.map(function (b, i) { return '<button data-a="b ' + i + '" class="' + (LK.boss === i ? 'on' : '') + '" aria-pressed="' + (LK.boss === i) + '">' + X.img('boss_' + b.k) + b.name.split(' ').pop() + '</button>'; }).join('') + '</div><button class="set" role="switch" aria-checked="' + LK.soft + '" data-a="soft"><span>Gentle<small>Smaller boards and more time</small></span><i class="tog"></i></button><button class="btn main" data-a="go"' + (ids.length < 2 ? ' disabled' : '') + '>' + (ids.length < 2 ? 'Waiting for players' : 'Fight together') + '</button>' : host ? '<div class="seg" role="group" aria-label="Difficulty">' + 'ENHU'.split('').map(function (d) { return '<button data-a="d ' + d + '" class="' + (LK.d === d ? 'on' : '') + '" aria-pressed="' + (LK.d === d) + '">' + DNAME[d] + '</button>'; }).join('') + '</div><button class="btn main" data-a="go"' + (ids.length < 2 ? ' disabled' : '') + '>' + (ids.length < 2 ? 'Waiting for players' : 'Start the race') + '</button>' + (ids.length > 1 && W.sendTo && !W.online ? Object.keys(LK.kin).length >= ids.length - 1 ? '<p class="soft small center">Everyone here shares one camp.</p>' : '<button class="btn" data-a="camp">Share one camp</button>' : '') : '') + '<button class="btn" data-a="x">Leave</button>',
-    { m: function (m) { LK.mode = m; lobby(); }, b: function (i) { LK.boss = +i; lobby(); }, soft: function () { LK.soft = !LK.soft; lobby(); }, d: function (d) { LK.d = d; lobby(); }, x: function () { leave(false); }, go: function () { launch(); }, camp: invite }, null, function () { leave(false); });
+    { m: function (m) { LK.mode = m; lobby(); }, b: function (i) { LK.boss = +i; lobby(); }, soft: function () { LK.soft = !LK.soft; lobby(); }, d: function (d) { LK.d = d; lobby(); }, x: function () { leave(false); }, go: function () { launch(); }, camp: invite }, null, stay);
 }
 function launch() {
   if (LK.mode === 'team') { var rm = LK; wait('Setting up camp'); LK.view = ''; return X.Q.teamBoards(LK.boss, LK.soft, function (raws) { if (LK !== rm) return; LK.state = 'race'; tell({ k: 'team', i: LK.boss, raws: raws, soft: LK.soft ? 1 : 0 }); cast(); together(LK.boss, raws, LK.soft); }); }
@@ -188,7 +189,7 @@ function together(i, raws, soft) { // everyone fights the same boss on the same 
     if (LK !== rm || LK.view !== 'team') return; if (left) { sheet('<div class="center col">' + X.img('boss_' + b.k, 'bossbig') + '<h2>' + b.name + '</h2><div class="big">' + left + '</div></div>', {}, null, function () {}); X.snd('x'); left--; return setTimeout(count, 1000); }
     hide(); X.Q.team(i, raws, soft, { host: LK.role === 'host', send: function (o) { if (LK) tell(o); }, done: function (won, b, r, pay, why) {
       if (!LK) return; var host = LK.role === 'host'; if (host) { LK.state = 'lobby'; cast(); spread(); } else if (LK.kin[0]) tell(mineEntry()); LK.view = 'after';
-      sheet('<div class="center col">' + X.img(won ? 'p_trophy' : 'boss_' + b.k, 'bossbig') + '<h2>' + (won ? 'You beat ' + b.name + ' together!' : b.name + ' wins this time') + '</h2><p class="soft">' + (won ? 'In ' + fmt(r.t) + ', with ' + r.lamps + ' lantern' + (r.lamps === 1 ? '' : 's') + ' still lit.' : esc(why)) + '</p>' + (won ? '<p class="purse">+' + pay + ' ' + MALLOW + '</p>' : '') + '<div class="people mid">' + Object.keys(LK.players).map(function (k) { return '<span>' + face(LK.players[k].who) + esc(LK.players[k].name) + '</span>'; }).join('') + '</div></div>' + (host ? '<button class="btn main" data-a="re">' + (won ? 'Pick another boss' : 'Try again') + '</button>' : '<p class="soft center">The host can start another.</p>') + '<button class="btn" data-a="x">Leave</button>', { re: function () { if (won) lobby(); else launch(); }, x: function () { leave(true); } }, null, function () { leave(true); });
+      sheet('<div class="center col">' + X.img(won ? 'p_trophy' : 'boss_' + b.k, 'bossbig') + '<h2>' + (won ? 'You beat ' + b.name + ' together!' : b.name + ' wins this time') + '</h2><p class="soft">' + (won ? 'In ' + fmt(r.t) + ', with ' + r.lamps + ' lantern' + (r.lamps === 1 ? '' : 's') + ' still lit.' : why) + '</p>' + (won ? '<p class="purse">+' + pay + ' ' + MALLOW + '</p>' : '') + '<div class="people mid">' + Object.keys(LK.players).map(function (k) { return '<span>' + face(LK.players[k].who) + esc(LK.players[k].name) + '</span>'; }).join('') + '</div></div>' + (host ? '<button class="btn main" data-a="re">' + (won ? 'Pick another boss' : 'Try again') + '</button>' : '<p class="soft center">The host can start another.</p>') + '<button class="btn" data-a="x">Leave</button>', { re: function () { if (won) lobby(); else launch(); }, x: function () { leave(true); } }, null, function () { leave(true); });
     } });
   })();
 }
@@ -209,7 +210,7 @@ function ending() {
   if (!LK.told && mine && mine.done && ids.length > 1) { LK.told = 1; ids.forEach(function (k) { var p = LK.players[k]; if (+k !== LK.me && (mine.done === 1 || p.done === 1)) record(p.name, p.who, mine.done === 1); }); }
   sheet('<div class="center"><h2>' + (mine && mine.done === 1 ? 'You won!' : mine && mine.done ? 'You came ' + ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][mine.done] : 'Finishing') + '</h2></div><div class="board-list">' + ids.map(function (k, i) { var p = LK.players[k]; return '<div><b class="rank">' + (p.done || '') + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + '</span><b>' + (p.done ? fmt(p.t) : p.c + ' up') + '</b></div>'; }).join('') + '</div><div class="cheers">' + CHEERS.map(function (c, i) { return '<button data-a="c ' + i + '" aria-label="Send ' + c + '">' + c + '</button>'; }).join('') + '</div>' +
     (host ? '<button class="btn main" data-a="again"' + (done ? '' : ' disabled') + '>' + (done ? 'Race again' : 'Waiting for the others') + '</button>' : '<p class="soft center">' + (done ? 'The host can start another race.' : 'Others are still racing.') + '</p>') + '<button class="btn" data-a="x">Leave</button>',
-    { c: function (i) { if (LK.role === 'host') { tell({ k: 'cheer', i: +i, n: me().name }); } else tell({ k: 'cheer', i: +i }); toast(CHEERS[i] + ' sent'); }, x: function () { leave(true); }, again: function () { LK.state = 'lobby'; cast(); lobby(); } }, null, function () { leave(true); });
+    { c: function (i) { if (LK.role === 'host') { tell({ k: 'cheer', i: +i, n: me().name }); } else tell({ k: 'cheer', i: +i }); toast(CHEERS[i] + ' sent'); }, x: function () { leave(true); }, again: function () { LK.state = 'lobby'; cast(); lobby(); } }, null, stay);
 }
 var CHEERS = ['👏', '🔥', '😂', '🏆', '😱'];
 function leave(toFamily) { shut(); LK = null; hide(); if (toFamily || X.G) X.show('family'); }
@@ -238,14 +239,17 @@ function moveLink(type, id, text) {
   r.people = r.people.slice(0, 20).map(function (p) { return { id: p.id | 0, name: clean(p.name, 14) || 'Camper', who: okWho(p.who), s: p.s }; });
   sheet('<h2>Use this copy?</h2><p class="soft">It has ' + r.people.map(function (p) { return esc(p.name); }).join(', ') + '. It replaces every player already on this phone.</p><div class="btns"><button class="btn" data-a="no">Cancel</button><button class="btn main" data-a="yes">Replace</button></div>', { no: moved, yes: function () { tell({ k: 'thanks' }); setTimeout(function () { moved(); X.adopt(r); toast('Welcome back!'); }, 400); } }, null, moved);
 }
+function hello() { tell({ k: 'hi', n: me().name, w: me().who, f: R().fam.id || '', re: LK.me >= 0 ? 1 : 0, tag: LK.tag = Math.random() }); }
 window.onLink = function (type, id, text) {
   if (MV) return moveLink(type, id, text);
   if (!LK) return; var o = null; if (type === 'msg') { try { o = JSON.parse(text); } catch (e) { return; } if (!o || typeof o !== 'object') return; }
   if (type === 'fail') { shut(); LK = null; hide(); return toast({ nonet: 'Couldn’t reach the internet. Try again.', gone: 'That room has closed. Ask for a new invite.', nowifi: 'Connect to Wi-Fi or turn on a hotspot first.', busy: 'Couldn’t open a race. Try again in a moment.', nocode: 'No race found. Check the number and that you’re on the same Wi-Fi.' }[text] || 'That didn’t connect.'); }
+  if (type === 'slow') { if (LK.view !== 'lobby' && LK.me < 0) wait('Waiting for ' + (LK.from ? esc(LK.from) : 'the host'), 'Their phone needs Tentative open. You’ll join as soon as it is.'); return; }
+  if (type === 'back') { if (LK.role !== 'host') hello(); return; }
   if (LK.role === 'host') {
     if (type === 'open') { LK.code = text; if (LK.ready) LK.ready(); return lobby(); }
     if (type === 'left') { delete LK.players[id]; delete LK.kin[id]; if (LK.state === 'race' && allIn()) LK.state = 'lobby'; return cast(); }
-    if (o.k === 'hi') { LK.players[id] = guest({ 1: { name: o.n, who: o.w } })[1]; tell({ k: 'you', to: id, tag: o.tag }); if (o.f && o.f === R().fam.id) { LK.kin[id] = 1; to(id, { k: 'fam', id: o.f }); swap(id); } return cast(); }
+    if (o.k === 'hi') { var was = LK.players[id]; LK.players[id] = guest({ 1: { name: o.n, who: o.w } })[1]; if (was) ['c', 'done', 't', 'in'].forEach(function (k) { LK.players[id][k] = was[k]; }); else if (!o.re && W.online) toast(LK.players[id].name + ' joined.'); tell({ k: 'you', to: id, tag: o.tag }); if (o.f && o.f === R().fam.id) { LK.kin[id] = 1; to(id, { k: 'fam', id: o.f }); swap(id); } return cast(); }
     if (!LK.players[id]) return;
     if (o.k === 'join' && R().fam.id) { LK.kin[id] = 1; to(id, { k: 'fam', id: R().fam.id }); swap(id); return cast(); }
     if (o.k === 'camp' && LK.kin[id]) { if (store(o)) spread(); return; }
@@ -255,13 +259,13 @@ window.onLink = function (type, id, text) {
     if (o.k === 'cheer' && CHEERS[o.i]) { var nm = LK.players[id].name; toast(nm + ' ' + CHEERS[o.i]); return tell({ k: 'cheer', i: o.i, n: nm }); }
     return;
   }
-  if (type === 'open') return tell({ k: 'hi', n: me().name, w: me().who, f: R().fam.id || '', tag: LK.tag = Math.random() });
+  if (type === 'open') return hello();
   if (type === 'left') { shut(); LK = null; hide(); if (X.G) X.show('family'); return toast('The race closed.'); }
   if (o.k === 'you' && o.tag === LK.tag) { LK.me = o.to | 0; return; }
   if (o.k === 'invite') { if (LK.view === 'lobby') invited(clean(o.n, 14) || 'The host'); return; }
   if (o.k === 'fam') { R().fam.id = clean(o.id, 24); LK.kin[0] = 1; X.save(); swap(0); return; }
   if (o.k === 'camp') { if (LK.kin[0]) store(o); return; }
-  if (o.k === 'room') { LK.players = guest(o.p); LK.state = o.s === 'race' ? 'race' : 'lobby'; if (!LK.view) return lobby(); if (LK.view === 'end' && racers().every(function (k) { return !LK.players[k].done; })) return lobby(); return redraw(); }
+  if (o.k === 'room') { LK.players = guest(o.p); if (LK.me >= 0 && !LK.players[LK.me] && W.online && Date.now() - (LK.asked || 0) > 8000) { LK.asked = Date.now(); hello(); } LK.state = o.s === 'race' ? 'race' : 'lobby'; if (!LK.view) return lobby(); if (LK.view === 'end' && racers().every(function (k) { return !LK.players[k].done; })) return lobby(); return redraw(); }
   if (o.k === 'team') return together(o.i | 0, o.raws, !!o.soft);
   if (o.k === 'op' || o.k === 'oops' || o.k === 'left') return X.Q.heard(o, clean(o.n, 14) || (LK.players[0] || {}).name || 'The host');
   if (o.k === 'go' && typeof o.raw === 'string') return go(o.raw);

@@ -13,7 +13,10 @@ var CIRCLE = { id: 'j4ti8swga2ryngezfswp9gcm', name: 'Friends and family' };
 function pid() { if (!X.S.pid) { X.S.pid = rand(16); X.save(); } return X.S.pid; }
 
 /* ---------- talking to the database ---------- */
-function call(how, path, body) {
+function call(how, path, body) { // a blip in the connection gets three more tries
+  var n = 0; function go() { return once(how, path, body).catch(function (e) { if (/^http 4/.test(e.message) || ++n > 3) throw e; return new Promise(function (f) { setTimeout(f, [400, 1200, 2500][n - 1]); }).then(go); }); } return go();
+}
+function once(how, path, body) {
   var c = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 12000);
   return fetch(BASE + path + '.json', { method: how, body: body === undefined ? undefined : JSON.stringify(body), signal: c ? c.signal : undefined, cache: 'no-store' }).then(function (r) { clearTimeout(t); if (!r.ok) throw Error('http ' + r.status); return r.json(); }, function (e) { clearTimeout(t); throw e; });
 }
@@ -47,13 +50,13 @@ function pull(g) {
 var again = false, lines = [], lineKey = '';
 function live() {
   var want = document.hidden || !X.F.me() ? [] : groups().slice(0, 3).map(function (g) { return BASE + '/g/' + g.id + '/mail/' + pid() + '.json'; }), k = want.join(); if (k === lineKey) return; lineKey = k; lines.forEach(function (l) { l.close(); });
-  lines = window.EventSource ? want.map(function (u) { var e = new EventSource(u); e.addEventListener('put', function (m) { try { if (JSON.parse(m.data).data) sync(); } catch (x) {} }); return e; }) : [];
+  lines = window.EventSource ? want.map(function (u) { var e = new EventSource(u); e.addEventListener('put', function (m) { try { if (JSON.parse(m.data).data) sync(); } catch (x) {} }); e.onerror = function () { if (e.readyState === 2) lineKey = ''; }; return e; }) : [];
 }
 function sync() { // send mine, fetch theirs, collect mail
   if (busy) again = true; if (busy || !X.F.me() || !groups().length || document.hidden) return Promise.resolve(); busy = true; again = false; live(); var me = pid();
-  return publish().then(function () { return Promise.all(groups().map(function (g) { return pull(g).then(function () { return post(g, me); }); })); }).then(function () { state = 'ok'; watch(); }, function () { state = 'offline'; }).then(function () { busy = false; if (X.refresh) X.refresh(); if (again) sync(); });
+  return publish().then(function () { var bad = 0, l = groups(); return Promise.all(l.map(function (g) { return pull(g).then(function () { return post(g, me); }).catch(function () { bad++; }); })).then(function () { if (bad && bad === l.length) throw Error('offline'); return others(); }); }).then(function () { state = 'ok'; watch(); }, function () { state = 'offline'; }).then(function () { busy = false; if (X.refresh) X.refresh(); if (again) sync(); });
 }
-setInterval(function () { if (!X.G) sync(); }, 45000);
+setInterval(function () { if (!X.G) sync(); }, 45000); setInterval(function () { if (X.S.groups) { live(); if (X.idle()) welcome(); } }, 5000);
 window.addEventListener('online', sync); document.addEventListener('visibilitychange', function () { live(); if (!document.hidden) sync(); });
 
 /* people on other phones, each once, for the shared rankings */
@@ -88,9 +91,8 @@ function connected() { return groups().some(function (g) { return g.id === CIRCL
 var linking = false;
 function connect(then, quiet) { // one tap: into the shared group, and notifications on
   if (!X.F.me()) return X.F.person(null, function (b) { if (!b) connect(then); }); if (linking) return; if (connected()) { if (!quiet) X.show('family'); return; } linking = true;
-  call('GET', '/g/' + CIRCLE.id + '/name').then(function (n) { return n ? 0 : call('PUT', '/g/' + CIRCLE.id + '/name', CIRCLE.name); }).then(function () {
-    linking = false; X.S.circle = 1; if (!connected()) X.S.groups = [{ id: CIRCLE.id, name: CIRCLE.name }].concat(groups()); X.R.fam.campG = X.R.fam.campG || CIRCLE.id; var N = X.N; if (N && N.watch) { X.S.bell = 1; N.allowNotes(); } X.save(); if (then) then(true); X.snd('coin'); X.toast('You’re connected!'); if (!quiet && X.idle() && !X.atCamp()) X.show('family'); return sync();
-  }, function () { linking = false; if (then) then(false); X.toast('Couldn’t connect. Check your internet, then tap Connect me in Family.'); });
+  linking = false; X.S.circle = 1; X.S.groups = [{ id: CIRCLE.id, name: CIRCLE.name }].concat(groups()); X.R.fam.campG = X.R.fam.campG || CIRCLE.id; var N = X.N; if (N && N.watch) { X.S.bell = 1; N.allowNotes(); } X.save(); if (then) then(true); X.snd('coin'); if (!quiet && X.idle() && !X.atCamp()) X.show('family');
+  call('GET', '/g/' + CIRCLE.id + '/name').then(function (n) { return n ? 0 : call('PUT', '/g/' + CIRCLE.id + '/name', CIRCLE.name); }).then(function () { X.toast('You’re connected!'); }, function () { X.toast('You’re in. Scores will show up when you’re back online.'); }); return sync();
 }
 function offerBell() { // once, for people who connected before notifications existed
   var N = X.N; if (!N || !N.getApp) return; var old = !N.instant, step = old ? 2 : 3; if (X.S.feat.bell >= step || (!old && X.S.bell)) return; X.S.feat.bell = step; X.save();
@@ -120,9 +122,15 @@ function post(g, me) {
     });
   });
 }
-var held = null; setInterval(function () { if (!held) return; if (Date.now() > held.till) held = null; else if (X.idle()) { var h = held; held = null; knock(h.from, h.r, h.team); } }, 500); // waits for a quiet moment
-function knock(from, rid, team) {
-  X.sheet('<div class="center col">' + face(from.who, 'huge') + '<h2>' + esc(from.name) + (team ? ' needs help with a boss' : ' started a race') + '</h2></div><button class="btn main" data-a="go">Join in</button><button class="btn" data-a="x">Not now</button>', { go: function () { X.hide(); X.F.joinOnline(wire(from.gid), rid); }, x: X.hide });
+var held = null; setInterval(function () { if (!held) return; if (Date.now() > held.till) held = null; else if (X.idle()) { var h = held; held = null; knock(h.from, h.r, h.team, h.to); } }, 500); // waits for a quiet moment
+/* a race invite for someone else who plays on this phone */
+function others() {
+  var l = []; X.R.people.forEach(function (p) { if (p.s !== X.S && p.s.pid) (p.s.groups || []).slice(0, 2).forEach(function (g) { l.push([p, g]); }); });
+  return Promise.all(l.slice(0, 6).map(function (x) { var path = '/g/' + x[1].id + '/mail/' + x[0].s.pid; return call('GET', path).then(function (all) { Object.keys(all || {}).forEach(function (id) { var v = all[id], o = open1(v), age = Date.now() - (+v.at || 0); if (!o || o.k !== 'room' || !/^[a-z0-9]{10}$/.test(o.r)) return; call('DELETE', path + '/' + id).catch(function () {}); if (age < 6e5) held = { from: { gid: x[1].id, pid: clean(o.f, 24), name: clean(o.n, 14) || 'Camper', who: okWho(o.w) }, r: o.r, team: o.team, to: x[0].id, till: Date.now() + 6e5 - age }; }); }).catch(function () {}); }));
+}
+function knock(from, rid, team, to) {
+  var p = to && X.R.people.filter(function (q) { return q.id === to; })[0];
+  X.sheet('<div class="center col">' + face(from.who, 'huge') + '<h2>' + esc(from.name) + (team ? ' needs help with a boss' : ' started a race') + '</h2>' + (p ? '<p class="soft">This invite is for ' + esc(p.name) + '.</p>' : '') + '</div><button class="btn main" data-a="go">Join in</button><button class="btn" data-a="x">Not now</button>', { go: function () { X.hide(); if (p) X.F.pick(p.id); X.F.joinOnline(wire(from.gid), rid, from.name); }, x: X.hide });
 }
 function waiting() { return (X.S.inbox || []).map(function (m, i) { var o = X.F.decode(m.c); return o ? '<button class="item" data-a="inbox ' + i + '"><span class="pic">' + face(o.who) + '</span><span class="sp"><h3>' + esc(o.name) + (o.re ? ' answered your challenge' : ' challenged you') + '</h3><span class="soft small">' + (o.re ? 'See who won' : 'Beat ' + fmt(o.t)) + '</span></span>' + IC.next + '</button>' : ''; }).join(''); }
 function openMail(i) { var m = X.S.inbox.splice(i, 1)[0]; X.save(); if (m) X.F.openDare(m.c, m.from); }
@@ -133,7 +141,7 @@ function sum(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.
 function code(id) { return 'CAMP.' + id + '.' + sum(id); }
 function parse(t) { var m = /CAMP\.([a-z0-9]{24})\.([a-z0-9]{3})/.exec(t || ''); return m && sum(m[1]) === m[2] ? m[1] : null; }
 var WHAT = 'Members see your name, animal and scores. Use a nickname, and check with a parent first if you’re a kid.';
-function add(id, name) { if (!groups().some(function (g) { return g.id === id; })) groups().push({ id: id, name: name }); if (!X.R.fam.campG) X.R.fam.campG = id; X.save(); openId = id; X.show('group'); X.snd('coin'); return sync(); }
+function add(id, name) { if (!groups().some(function (g) { return g.id === id; })) groups().push({ id: id, name: name }); if (!X.R.fam.campG || X.R.fam.campG === CIRCLE.id) X.R.fam.campG = id; X.save(); openId = id; X.show('group'); X.snd('coin'); return sync(); }
 function create() {
   if (!X.F.me()) return X.F.person(null, create); if (groups().length >= 6) return X.toast('Six groups is the most you can be in.');
   X.sheet('<h2>Start a private group</h2><p class="soft">You send people a link. They tap it and they’re in. ' + WHAT + '</p><label class="field-in">Group name<input id="gn" maxlength="24" autocomplete="off" placeholder="Family"></label><button class="btn main" data-a="ok">Start the group</button><button class="btn" data-a="p">I was sent an invite</button><button class="btn" data-a="x">Cancel</button>', { x: X.hide, p: function () { join(); }, ok: function (_, b) {
@@ -198,33 +206,53 @@ function together() {
 
 /* ---------- a room: the same messages as a Wi-Fi race, carried by the database ---------- */
 function wire(gid) {
-  var path, src = null, queue = [], sending = false, dead = false, ids = {}, back = {}, seen = {}, next = 1, me = rand(12), host = false, beat = null, last = 0, W = { online: true };
-  function up(kind, id, text) { if (!dead) setTimeout(function () { window.onLink(kind, id, text); }, 0); }
+  var path, src = null, queue = [], sending = false, dead = false, ids = {}, back = {}, seen = {}, done = {}, next = 1, me = rand(12), host = false, beat = null, last = 0, heard = false, W = { online: true }, way, ready, fresh = true, started = false, clock = Date.now(), said = 0, gone = false;
+  function up(kind, id, text) { if (!dead) setTimeout(function () { if (!dead || kind === 'left' || kind === 'fail') window.onLink(kind, id, text); }, 0); }
+  function out() { return host ? 'down' : 'up'; }
   function flush() { // one write at a time keeps messages in order; everything waiting goes in one write
-    if (sending || !queue.length || dead) return; sending = true; var b = [], n = 0; while (queue.length && (n += queue[0][1].length * 1.2 + 24) < 4000 || !b.length) b.push(queue.shift());
-    var id = key(), way = host ? 'down' : 'up', tries = 0;
-    (function put() { call('PUT', path + '/' + way + '/' + id, note({ f: me, b: b })).then(function () { sending = false; if (host) setTimeout(function () { if (!dead) call('DELETE', path + '/' + way + '/' + id).catch(function () {}); }, 25000); flush(); }, function () { if (dead) return; if (++tries > 4) { up('left', 0, ''); return; } setTimeout(put, 700 * tries); }); })();
+    if (sending || !queue.length || dead || gone) return; sending = true; var b = [], n = 0; while (queue.length && (n += queue[0][1].length * 1.2 + 24) < 4000 || !b.length) b.push(queue.shift());
+    var id = key(), tries = 0;
+    (function put() { once('PUT', path + '/' + out() + '/' + id, note({ f: me, b: b })).then(function () { sending = false; if (host) setTimeout(function () { if (!dead) once('DELETE', path + '/down/' + id).catch(function () {}); }, 60000); flush(); }, function () { if (dead) return; if (++tries > 30) { up('left', 0, ''); return; } setTimeout(put, Math.min(4000, 500 * tries)); }); })();
   }
   function got(id, v) {
-    var o = v && open1(v); if (!o || !Array.isArray(o.b) || typeof o.f !== 'string' || o.f === me) return;
-    if (host) { if (!ids[o.f]) { if (next > 7) return; ids[o.f] = next; back[next++] = o.f; } var n = ids[o.f]; seen[n] = Date.now(); call('DELETE', path + '/up/' + id).catch(function () {}); o.b.forEach(function (x) { if (typeof x[1] === 'string') up('msg', n, x[1]); }); }
-    else { last = Date.now(); o.b.forEach(function (x) { if ((!x[0] || x[0] === me) && typeof x[1] === 'string') up('msg', 0, x[1]); }); }
+    if (done[id]) return; var o = v && open1(v); if (!o || !Array.isArray(o.b) || typeof o.f !== 'string' || o.f === me) return; done[id] = 1;
+    if (host) {
+      once('DELETE', path + '/up/' + id).catch(function () {}); if (!ids[o.f]) { if (next > 7) return; ids[o.f] = next; back[next++] = o.f; } var n = ids[o.f]; if (o.bye) { delete seen[n]; return up('left', n, ''); } seen[n] = Date.now(); o.b.forEach(function (x) { if (typeof x[1] === 'string') up('msg', n, x[1]); });
+    } else { last = Date.now(); heard = true; o.b.forEach(function (x) { if ((!x[0] || x[0] === me) && typeof x[1] === 'string') up('msg', 0, x[1]); }); }
   }
-  function listen(way, ready) {
-    var first = true; src = new EventSource(BASE + path + '/' + way + '.json');
-    src.addEventListener('put', function (e) {
-      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.path === '/') { if (first) { first = false; ready(); if (host) Object.keys(m.data || {}).sort().forEach(function (k) { got(k, m.data[k]); }); } else if (m.data === null && !host) { up('left', 0, ''); } else if (m.data) Object.keys(m.data).sort().forEach(function (k) { got(k, m.data[k]); }); return; }
-      if (m.data) got(m.path.slice(1), m.data);
+  function tune() { // (re)open the line; anything missed meanwhile is still waiting in the room
+    if (dead) return; if (src) src.close(); fresh = true; var e = src = new EventSource(BASE + path + '/' + way + '.json');
+    e.onopen = function () { fresh = true; };
+    e.addEventListener('put', function (ev) {
+      var m; if (e !== src) return; try { m = JSON.parse(ev.data); } catch (x) { return; }
+      if (m.path !== '/') { if (m.data) got(m.path.slice(1), m.data); return; }
+      var snap = fresh; fresh = false; if (!started) { started = true; clearTimeout(limit); ready(); }
+      if (m.data) Object.keys(m.data).sort().forEach(function (k) { got(k, m.data[k]); }); else if (!snap && !host) { gone = true; up('left', 0, ''); }
     });
-    src.addEventListener('cancel', function () { up(first ? 'fail' : 'left', 0, 'nocode'); });
-    var t = setTimeout(function () { if (first) up('fail', 0, 'nonet'); }, 12000); W.stopWait = function () { clearTimeout(t); };
+    e.addEventListener('cancel', function () { if (e === src) up(started ? 'left' : 'fail', 0, 'nocode'); });
+    e.onerror = function () { if (e === src && e.readyState === 2) { src = null; setTimeout(function () { if (!src) tune(); }, 1500); } };
   }
-  W.host = function (rid) { host = true; path = '/g/' + gid + '/room/' + rid; listen('up', function () { up('open', 0, ''); }); beat = setInterval(function () { Object.keys(seen).forEach(function (n) { if (Date.now() - seen[n] > 40000) { delete seen[n]; delete ids[back[n]]; up('left', +n, ''); } }); }, 5000); };
-  W.join = function (rid) { path = '/g/' + gid + '/room/' + rid; last = Date.now(); var heard = false; listen('down', function () { last = Date.now(); up('open', 0, ''); }); beat = setInterval(function () { if (Date.now() - last > (heard ? 40000 : 14000)) up(heard ? 'left' : 'fail', 0, 'gone'); }, 2000); var g0 = got; got = function (id, v) { heard = true; g0(id, v); }; };
+  var limit = 0; function listen(w, f) { way = w; ready = f; limit = setTimeout(function () { if (!started) up('fail', 0, 'nonet'); }, 25000); tune(); }
+  function slept() { var now = Date.now(), gap = now - clock; clock = now; if (gap < 7000) return false; last += gap; Object.keys(seen).forEach(function (n) { seen[n] += gap; }); return true; } // the phone was locked or in another app
+  function awake() { if (dead || document.hidden) return; slept(); tune(); if (!host) up('back', 0, ''); }
+  document.addEventListener('visibilitychange', awake); window.addEventListener('online', awake);
+  W.host = function (rid) {
+    host = true; path = '/g/' + gid + '/room/' + rid; call('PUT', path + '/info/open', note({ f: me, b: [] })).catch(function () {}).then(function () { if (!dead) listen('up', function () { up('open', 0, ''); }); });
+    beat = setInterval(function () { slept(); Object.keys(seen).forEach(function (n) { if (Date.now() - seen[n] > 90000) { delete seen[n]; up('left', +n, ''); } }); }, 3000);
+  };
+  W.join = function (rid) {
+    path = '/g/' + gid + '/room/' + rid; last = Date.now(); listen('down', function () { last = Date.now(); up('open', 0, ''); }); var asking = false;
+    beat = setInterval(function () { // quiet for a while: is the room still there?
+      slept(); var q = Date.now() - last; if (!heard && q > 5000 && !said) { said = 1; up('slow', 0, ''); } if (q < (heard ? 30000 : 14000) || asking) return; asking = true;
+      once('GET', path + '/info/open').then(function (v) { asking = false; if (!v || q > 6e5) up(heard ? 'left' : 'fail', 0, 'gone'); else if (!heard) up('back', 0, ''); }, function () { asking = false; });
+    }, 3000);
+  };
   W.send = function (t) { queue.push([0, t]); flush(); };
   W.sendTo = function (id, t) { if (back[id]) { queue.push([back[id], t]); flush(); } };
-  W.unlink = function () { if (dead) return; dead = true; clearInterval(beat); if (W.stopWait) W.stopWait(); if (src) src.close(); if (host) call('DELETE', path).catch(function () {}); };
+  W.unlink = function () {
+    if (dead) return; dead = true; clearInterval(beat); clearTimeout(limit); document.removeEventListener('visibilitychange', awake); window.removeEventListener('online', awake); if (src) src.close(); src = null;
+    if (host) { call('DELETE', path).catch(function () {}); setTimeout(function () { call('DELETE', path).catch(function () {}); }, 4000); } else if (!gone) once('PUT', path + '/up/' + key(), note({ f: me, b: [], bye: 1 })).catch(function () {});
+  };
   return W;
 }
 return { CIRCLE: CIRCLE, connect: connect, connected: connected, priv: priv, race: function () { openId = CIRCLE.id; together(); }, welcome: welcome, ask: ask, compare: compare, rank: rank, bell: bell, section: section, page: page, create: create, join: join, parse: parse, invite: invite, leave: drop, open: function (id) { openId = id; X.show('group'); sync(); }, setTab: function (t) { tab = t; }, poke: poke, together: together, inbox: openMail, answer: answer, people: people, campCount: campCount, dirty: dirty, sync: sync, build: function () { X.R.fam.campG = openId; X.save(); X.toast('This group now builds your camp.'); }, count: function () { return (X.S.inbox || []).length; }, code: code, get state() { return state; } };

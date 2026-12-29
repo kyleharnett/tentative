@@ -13,7 +13,7 @@ var cutBoss = null;
 function scene(beats, then, boss) {
   cutBoss = boss || null;
   var i = -1, me = X.F.me() || { name: 'Camper', who: 'bear' }, ready = 0; cutEnd = finish; cut.hidden = false;
-  cut.innerHTML = '<div class="reel"></div><i class="lb"></i><i class="lb low"></i><div class="cast me">' + critter(me.who) + '</div><div class="cast foe">' + (boss ? X.img('boss_' + boss.k) : '') + '</div><div class="cast thing"></div><div class="line" aria-live="polite"></div><button class="cutskip">Skip</button>';
+  cut.innerHTML = '<div class="reel"></div><i class="lb"></i><i class="lb low"></i><div class="cast me">' + critter(me.who) + '</div><div class="cast foe">' + (boss ? X.img('boss_' + boss.k) : '') + '</div><div class="cast thing"></div><div class="line" aria-live="polite"></div><button class="cutskip">Skip</button>' + (boss && X.muted() ? '<button class="cutsound">Your phone is on silent. Turn on sound</button>' : ''); if (boss) X.voice(boss.k);
   function next() {
     if (Date.now() < ready) return; ready = Date.now() + 260; var b = beats[++i]; if (!b) return finish();
     var reel = cut.querySelector('.reel'), bg = b.bg && 'camp_' + b.bg + (b.stage === undefined ? X.stage() : b.stage);
@@ -21,34 +21,47 @@ function scene(beats, then, boss) {
     cut.className = 'by-' + (b.by || 'none') + (b.fx ? ' fx-' + b.fx : '') + (b.away ? ' gone' : '') + (b.whole ? ' whole' : ''); if (b.fx) { void cut.offsetWidth; cut.classList.add('now'); }
     var th = cut.querySelector('.thing'); th.innerHTML = b.prop ? X.img(b.prop) : ''; th.classList.toggle('on', !!b.prop);
     cut.querySelector('.line').innerHTML = (b.by ? '<b>' + esc(b.by === 'me' ? me.name : boss.name) + '</b>' : '') + '<p>' + b.say + '</p><small>Tap to go on</small>';
-    X.snd(b.fx === 'boom' || b.fx === 'shake' || b.fx === 'dark' ? 'boom' : b.fx === 'win' ? 'win' : 'x');
+    X.hush(); if (b.by === 'boss' && boss) X.talk(boss.k, b.say); X.snd(b.fx === 'boom' || b.fx === 'shake' || b.fx === 'dark' ? 'boom' : b.fx === 'win' ? 'win' : 'x');
   }
-  function finish() { if (!cutEnd) return; cutEnd = null; cut.hidden = true; cut.innerHTML = ''; cutBoss = null; if (then) then(); X.music(); }
-  cut.onclick = function (e) { if (e.target.closest('.cutskip')) finish(); else next(); };
+  function finish() { if (!cutEnd) return; X.hush(); cutEnd = null; cut.hidden = true; cut.innerHTML = ''; cutBoss = null; if (then) then(); X.music(); }
+  cut.onclick = function (e) { if (e.target.closest('.cutsound')) { X.S.set.loud = true; X.save(); e.target.remove(); X.music(); if (boss && beats[i] && beats[i].by === 'boss') X.talk(boss.k, beats[i].say); return; } if (e.target.closest('.cutskip')) finish(); else next(); };
   next(); X.music();
 }
 /* the camp grew: fade from how it was to how it is */
 function reveal(from, to) { scene([{ bg: 'day', stage: from, say: 'While your family was out solving boards, something turned up at camp.', away: 1, whole: 1 }, { bg: 'day', stage: to, fx: 'win', say: '<strong>' + CAMP[to][1] + '!</strong> ' + CAMP[to][0] + ' boards solved together.', away: 1, whole: 1 }], function () { X.celebrate(); }); }
 
 /* ---------- bosses ---------- */
-var BOSSES = [
+var OLD = [
   { k: 'raccoon', name: 'Rascal', what: 'the marshmallow thief', trick: 'steal', tip: 'He swipes one of your ✕ marks every 12 seconds. Remember your reasoning.', full: ['7N'], soft: ['6E'], bg: 'night',
     open: [['', 'Late at night, something rustles by the picnic table.', 'p_mallow'], ['boss', 'Ooh, marshmallows. And look at all these little ✕ marks. Mine now!'], ['me', 'Hey! Those took me ages!']],
-    end: [['boss', 'Fine, fine. Take your camp back. You’re quick.'], ['me', 'You can stay for one marshmallow. One.']], jeer: ['Yoink!', 'Finders keepers!', 'You weren’t using that, were you?'] },
+    end: [['boss', 'Fine, fine. Take your camp back. You’re quick.'], ['me', 'You can stay for one marshmallow. One.']], jeer: ['Yoink!', 'Finders keepers!', 'You weren’t using that, were you?'],
+    taunt: ['Mmm, tastes like victory. And marshmallow.', 'I’m not a thief. I’m a collector!', 'Is that a snack behind you? Made you look!', 'My paws are quicker than your brain!'], good: ['Hey! I was napping there!', 'Okay, that was pretty good.', 'Lucky guess, camper!'], lose: 'Too slow! Thanks for the snacks!' },
   { k: 'frog', name: 'Croaker', what: 'the weather-maker', trick: 'fog', tip: 'Fog hides parts of the board and drifts every 9 seconds. Watch what it uncovers.', full: ['8N'], soft: ['6E'], bg: 'day',
     open: [['', 'A grey mist rolls in off the lake.'], ['boss', 'Lovely day for a fog. Can’t have you seeing where you’re going!'], ['me', 'I’ll wait it out. Fog always moves.']],
-    end: [['boss', 'Ribbit. You saw right through me.'], ['me', 'The canoe’s yours if you clear the lake.']], jeer: ['Lost already?', 'Can’t see a thing, can you?', 'More fog, I think.'] },
+    end: [['boss', 'Ribbit. You saw right through me.'], ['me', 'The canoe’s yours if you clear the lake.']], jeer: ['Lost already?', 'Can’t see a thing, can you?', 'More fog, I think.'],
+    taunt: ['I croak, you choke. That’s the deal.', 'Is it foggy, or do you need glasses?', 'Time’s fun when you’re having flies!', 'Ribbit. That’s frog for good luck.'], good: ['How did you see that?', 'Hopping mad! I’m hopping mad!', 'Hmph. Beginner’s luck.'], lose: 'Lost in the fog! Follow my voice. No, the other way.' },
   { k: 'owl', name: 'Professor Hoot', what: 'who turns out the lights', trick: 'dark', tip: 'You can only see near your last tap and around your tents. Tap around to explore.', full: ['8H'], soft: ['7E'], bg: 'night',
     open: [['', 'Every lantern in camp goes out at once.', 'p_lantern_off', 'dark'], ['boss', 'I give hints all day long. Tonight you get none. Whooo needs light?'], ['me', 'My tents still glow. That’s enough.']],
-    end: [['boss', 'Splendid reasoning. Full marks.'], ['me', 'Does this mean my hints are safe?']], jeer: ['Hooo dear.', 'Think it through.', 'That one was in the textbook.'] },
+    end: [['boss', 'Splendid reasoning. Full marks.'], ['me', 'Does this mean my hints are safe?']], jeer: ['Hooo dear.', 'Think it through.', 'That one was in the textbook.'],
+    taunt: ['Whooo turned out the lights? I did.', 'I shall be marking this in red ink.', 'Take your time. I’m up all night.', 'This will be on the exam.'], good: ['A most logical tent.', 'Hoo hoo! Somebody studied.', 'Correct. How irritating.'], lose: 'See me after class.' },
   { k: 'moose', name: 'Big Antlers', what: 'on the charge', trick: 'charge', tip: 'Finish before he reaches camp. A mistake brings him 20 seconds closer.', full: ['8H'], soft: ['7E'], time: [300, 420], bg: 'day',
     open: [['', 'The ground starts to shake.', '', 'shake'], ['boss', 'THIS IS MY MEADOW. I’M COMING THROUGH!', '', 'shake'], ['me', 'Then I’d better get these tents up fast.']],
-    end: [['boss', 'Hm. You left room for me to walk through. Very thoughtful.'], ['me', 'No two tents touching. It’s the rule.']], jeer: ['Closer!', 'MOVE IT!', 'I can smell the pancakes!'] },
+    end: [['boss', 'Hm. You left room for me to walk through. Very thoughtful.'], ['me', 'No two tents touching. It’s the rule.']], jeer: ['Closer!', 'MOVE IT!', 'I can smell the pancakes!'],
+    taunt: ['HERE I COME!', 'Do these antlers make me look fast?', 'I brake for nobody! I don’t have brakes!', 'Save me some maple syrup!'], good: ['Whoa! Nearly tripped on that one!', 'Who put a tent there?', 'Not bad for a two-legger!'], lose: 'CAMP FLATTENED! Got any pancakes?' },
   { k: 'bear', name: 'Old Grizz', what: 'king of the campground', trick: 'all', tip: 'Three boards, one set of lanterns. He borrows a trick for each: stealing, fog, then darkness.', full: ['7N', '8H', '9H'], soft: ['5E', '6E', '7E'], bg: 'night',
     open: [['', 'The forest goes quiet. Too quiet.'], ['boss', 'So you’re the one who beat Rascal, Croaker, Hoot and Antlers.', '', 'shake'], ['boss', 'This has been my campground for forty winters. Prove you belong here.', '', 'boom'], ['me', 'Three boards. You’re on.']],
-    end: [['boss', 'Forty winters, and nobody has ever pitched a camp like that.'], ['me', 'There’s room at the fire. There’s always room.'], ['', 'And that is how Old Grizz got his own chair by the campfire.', 'p_trophy']], jeer: ['Grrr. Sloppy.', 'My cubs pitch better.', 'Is that all?'] }
+    end: [['boss', 'Forty winters, and nobody has ever pitched a camp like that.'], ['me', 'There’s room at the fire. There’s always room.'], ['', 'And that is how Old Grizz got his own chair by the campfire.', 'p_trophy']], jeer: ['Grrr. Sloppy.', 'My cubs pitch better.', 'Is that all?'],
+    taunt: ['I’ve eaten picnics tougher than you.', 'You woke me up for this?', 'Forty winters. Forty campers. Zero wins.', 'Take your time. I’m a bear. I can wait.'], good: ['Hrrm. Not bad, cub.', 'You’re starting to annoy me.', 'So you can pitch a tent. So what?'], lose: 'Come back when you’ve grown some fur, cub.' }
 ];
+var SAY = { steal: 'swipes a ✕ every 12 seconds', fog: 'brings drifting fog', dark: 'turns out the lights', charge: 'is on the way to your camp', leaf: 'buries squares in leaves', ice: 'freezes squares solid', flip: 'turns the board upside down', paint: 'keeps changing the colours' };
+var TIP = { steal: 'One of your ✕ marks gets swiped every 12 seconds.', fog: 'Fog hides parts of the board and drifts every 9 seconds.', dark: 'You can only see near your last tap and around your tents.', charge: 'Finish before time runs out. A mistake costs 20 seconds.', leaf: 'Leaves keep landing on the board. Tap one to brush it off.', ice: 'Frozen squares can’t be touched until they thaw.', flip: 'The board turns upside down every 16 seconds.', paint: 'The patches change colour every 12 seconds. Their shapes stay put.', all: 'Three boards, one set of lanterns, and a new pair of tricks each time.' };
+var BOSSES = OLD.concat(CAST.map(function (c) {
+  var l = c[10], t = c[3].split(' '), b = { k: c[0], name: c[1], what: c[2], trick: t.indexOf('charge') >= 0 ? 'charge' : t[0], tricks: t, tip: t.map(function (x) { return TIP[x]; }).join(' '), full: c[4].split(' '), soft: c[5].split(' '), time: c[6] || null, bg: c[7], song: c[8], pace: c[9],
+    open: [['', l[0], '', c[7] === 'night' ? 'dark' : 'shake'], ['boss', l[1]], ['me', l[2]]], end: [['boss', l[3]], ['me', l[4]]], jeer: l[5], taunt: l[6], good: l[7], lose: l[8] };
+  if (t[0] === 'all') { b.tricks = null; b.rounds = [['leaf', 'ice'], ['flip', 'fog'], ['paint', 'steal']]; } return b;
+}));
 var gentle = null;
+var GANGS = ['The Fern Hollow gang', 'The troublemakers', 'Party crashers', 'The show-offs', 'Campfire legends'];
 function wins() { return X.S.boss || (X.S.boss = {}); }
 function opened(i) { return i === 0 || wins()[BOSSES[i - 1].k]; }
 function nextBoss() { return BOSSES.filter(function (b, i) { return !wins()[b.k]; })[0]; }
@@ -59,14 +72,15 @@ function meet(i) {
   if (!X.F.me()) return X.F.person(null, function () { meet(i); });
   scene(beats(b.open, b), ready, b);
 }
+
 function start(b, hold) { var r = { kind: 'boss', q: 1, b: b, title: b.name, lamps: 3, list: gentle ? b.soft : b.full, at: 0, t: 0, left: b.time ? b.time[gentle ? 1 : 0] : 0, max: b.time ? b.time[gentle ? 1 : 0] : 0, soft: gentle, miss: 0 }; if (!hold) deal(r); return r; }
-function trickNow(r) { return !r.b ? [] : r.b.tricks || (r.b.trick === 'all' ? [['steal', 'fog', 'dark'][r.at]] : [r.b.trick]); }
+function trickNow(r) { return !r.b ? [] : r.b.rounds ? r.b.rounds[r.at] || [] : r.b.tricks || (r.b.trick === 'all' ? [['steal', 'fog', 'dark'][r.at]] : [r.b.trick]); }
 function has(r, t) { return r.tricks && r.tricks.indexOf(t) >= 0; }
 
 /* ---------- weekly boss: the same boss, board and pair of tricks on every phone ---------- */
-var PAIRS = [['steal', 'fog'], ['fog', 'dark'], ['steal', 'dark'], ['fog', 'charge'], ['steal', 'charge'], ['dark', 'charge']], SAY = { steal: 'swipes a ✕ every 12 seconds', fog: 'brings drifting fog', dark: 'turns out the lights', charge: 'is charging at your camp' };
+var PAIRS = [['steal', 'fog'], ['fog', 'dark'], ['steal', 'dark'], ['fog', 'charge'], ['steal', 'charge'], ['dark', 'charge']], NEW = PAIRS.concat([['leaf', 'steal'], ['ice', 'fog'], ['flip', 'steal'], ['paint', 'fog'], ['leaf', 'charge'], ['ice', 'dark'], ['flip', 'charge'], ['paint', 'leaf']]);
 function wkNo() { var p = X.monday().split('-'); return Math.round(Date.UTC(+p[0], p[1] - 1, +p[2]) / 6048e5); }
-function bounty() { var w = wkNo(), b = BOSSES[w % 5], t = PAIRS[w % 6], o = {}; Object.keys(b).forEach(function (k) { o[k] = b[k]; }); o.tricks = t; o.trick = t.indexOf('charge') >= 0 ? 'charge' : t[0]; o.time = o.trick === 'charge' ? [360, 480] : null; o.week = X.monday(); o.full = [['8N', '8H', '9H'][w % 3]]; o.soft = ['6E']; o.tip = 'This week ' + b.name + ' ' + SAY[t[0]] + ' and ' + SAY[t[1]] + '. Everyone gets the same board. A mistake adds 15 seconds to your time.'; o.open = [['', 'A poster is nailed to the camp sign: WANTED, ' + b.name + '.', 'p_post'], ['boss', 'I’ve been practising. This time I brought two tricks.'], ['me', 'Good. I was getting bored.']]; o.end = [['boss', 'Same time next week?'], ['me', 'I’ll put the kettle on.']]; return o; }
+function bounty() { var w = wkNo(), wide = X.monday() > '2026-12-28', b = wide ? BOSSES[w * 7 % BOSSES.length] : BOSSES[w % 5], t = wide ? NEW[w * 3 % NEW.length] : PAIRS[w % 6], o = {}; Object.keys(b).forEach(function (k) { o[k] = b[k]; }); o.tricks = t; o.rounds = null; o.trick = t.indexOf('charge') >= 0 ? 'charge' : t[0]; o.time = o.trick === 'charge' ? [360, 480] : null; o.week = X.monday(); o.full = [['8N', '8H', '9H'][w % 3]]; o.soft = ['6E']; o.tip = 'This week ' + b.name + ' ' + SAY[t[0]] + ' and ' + SAY[t[1]] + '. Everyone gets the same board. A mistake adds 15 seconds to your time.'; o.open = [['', 'A poster is nailed to the camp sign: WANTED, ' + b.name + '.', 'p_post'], ['boss', 'I’ve been practising. This time I brought two tricks.'], ['me', 'Good. I was getting bored.']]; o.end = [['boss', 'Same time next week?'], ['me', 'I’ll put the kettle on.']]; return o; }
 function weekly() { if (!X.F.me()) return X.F.person(null, weekly); var b = bounty(); scene(beats(b.open, b), function () { ask(b, function () { var r = start(b, true); seeded(r.list[0], wkNo() * 7919 + (gentle ? 5 : 3), function (raw) { r.raws = [raw]; deal(r); }); }); }, b); }
 function seeded(z, seed, f) { var m = Gen.maker(Gen.random(seed)); (function go() { var end = Date.now() + 14, b = null; while (!b && Date.now() < end) b = m.attempt(parseInt(z, 10), z.slice(-1)); if (b) f(z.slice(-1) + b.s); else setTimeout(go, 0); })(); }
 function ask(b, go) { X.sheet('<div class="center col">' + X.img('boss_' + b.k, 'bossbig') + '<h2>' + b.name + '</h2><p class="soft">' + b.tip + ' No hints.</p></div><button class="btn main" data-a="go">Fight for the camp</button><button class="btn" data-a="x">Not yet</button>', { go: function () { X.hide(); go(); }, x: function () { X.hide(); } }); }
@@ -88,7 +102,7 @@ function heard(o, name) { // from a teammate
   if (o.k === 'oops') { if (g.over || r.at !== o.at) return; r.lamps = Math.max(0, r.lamps - 1); if (r.max) r.left = Math.max(1, r.left - 20); X.redraw(); X.snd('bad'); X.say(name + ' lost a lantern.'); return dimmed(); }
   if (o.k !== 'op' || !Array.isArray(o.d)) return; if (o.at > r.at || !r.seen || (g.over && o.at === r.at)) { r.early.push([o, name]); return; } if (o.at !== r.at || g.over) return;
   var tent = false; o.d.slice(0, 144).forEach(function (x) { var c = x[0] | 0, v = x[1] | 0; if (c < 0 || c >= g.P.N || v < 0 || v > 2 || g.b[c] === 2 || (v === 2 && !g.sol[c])) return; if (o.s) paw(c); g.b[c] = r.seen[c] = v; if (v === 2) { tent = true; Live.puff(g.cells[c]); } var e = g.cells[c]; e.classList.remove('mate'); void e.offsetWidth; e.classList.add('mate'); });
-  g.hist = []; X.redraw(); pitched(); if (tent) { X.snd('tent'); X.say(name + ' pitched a tent.'); } if (o.s) X.say('“' + rnd(r.b.jeer) + '” A ✕ is gone.');
+  g.hist = []; X.redraw(); pitched(); if (tent) { X.snd('tent'); X.say(name + ' pitched a tent.'); } if (o.s) { heckle('jeer'); X.say('A ✕ is gone.'); }
   if (X.tents().length === g.n) X.win();
 }
 function dimmed() { var r = X.G.race; strip(); if (r.lamps === 0) { var g = X.G; g.over = true; wait(800, function () { if (X.G === g) { g.over = false; lost('Your lanterns went out.'); } }); } }
@@ -107,16 +121,33 @@ function deal(r) {
 }
 
 /* ---------- during a board ---------- */
+/* bosses tease in a speech bubble next to their name, out of the way of the board */
+function heckle(kind) {
+  var g = X.G, r = g && g.race, bar = document.querySelector('.bossbar'); if (!r || !r.b || !r.b[kind] || !bar || g.over) return;
+  r.bag = r.bag || {}; if (!r.bag[kind] || !r.bag[kind].length) r.bag[kind] = r.b[kind].slice().sort(function () { return Math.random() - .5; }); var t = r.bag[kind].pop(), old = bar.querySelector('.bubble'); if (old) old.remove();
+  var e = document.createElement('p'); e.className = 'bubble'; e.setAttribute('aria-live', 'polite'); e.textContent = t; bar.appendChild(e); r.spoke = r.beat; r.next = 16 + Math.random() * 14; var im = bar.querySelector('img'); im.classList.remove('chat'); void im.offsetWidth; im.classList.add('chat');
+  X.talk(r.b.k, t); setTimeout(function () { e.classList.add('bye'); setTimeout(function () { e.remove(); }, 300); }, 2600 + t.length * 45);
+}
+/* leaves and ice sit on squares and get in the way */
+function covers(r) { return r.cover || (r.cover = {}); }
+function drop(kind, k) {
+  var g = X.G, r = g.race, c = covers(r), free = []; g.b.forEach(function (v, i) { if (v !== 2 && !c[i]) free.push(i); });
+  while (k-- && free.length) { var i = free.splice(Math.random() * free.length | 0, 1)[0], q = g.cells[i], e = document.createElement('div'); e.className = 'cover ' + kind; e.style.cssText = 'left:' + q.offsetLeft + 'px;top:' + q.offsetTop + 'px;width:' + q.offsetWidth + 'px;height:' + q.offsetHeight + 'px'; e.innerHTML = kind === 'leaf' ? LEAF[Math.random() * LEAF.length | 0] : ''; $('.board').appendChild(e); c[i] = { e: e, kind: kind, till: r.beat + (r.soft ? 5 : 7) }; }
+}
+function lift(r, i) { var c = covers(r), x = c[i]; if (!x) return; delete c[i]; x.e.classList.add('off'); setTimeout(function () { x.e.remove(); }, 350); }
+function block(i) { var r = X.G.race, x = covers(r)[i]; if (!x) return false; if (x.kind === 'leaf') { lift(r, i); X.snd('x'); } else if (r.beat !== r.chill) { r.chill = r.beat; X.say('Frozen solid. Give it a few seconds.'); } return true; }
+var LEAF = ['#D9602B', '#E9A23B', '#A8442A', '#7FA03A'].map(function (c, i) { return '<svg viewBox="0 0 40 40" style="transform:rotate(' + (i * 83 - 40) + 'deg)"><path d="M20 2c3 5 5 5 9 4-1 4 0 6 6 8-5 3-6 5-5 10-4-1-7 0-8 4l-2 10-2-10c-1-4-4-5-8-4 1-5 0-7-5-10 6-2 7-4 6-8 4 1 6 1 9-4z" fill="' + c + '" stroke="#0004" stroke-width="1"/><path d="M20 8v24M20 20l7-6M20 22l-7-6" stroke="#0003" stroke-width="1.6" fill="none"/></svg>'; });
+var CANTURN = window.CSS && CSS.supports && CSS.supports('rotate', '180deg');
 var fogs = [], light = null;
 function begin() { // called once the board is on screen
-  var g = X.G, r = g.race, bd = $('.board'), i; fogs = []; light = null; r.tricks = trickNow(r); r.beat = 0;
+  var g = X.G, r = g.race, bd = $('.board'), i; fogs = []; light = null; r.tricks = trickNow(r); r.beat = 0; r.spoke = 0; r.next = 5; r.cover = {}; r.turned = false; if (r.hue) { r.hue = 0; X.paint(); } if (r.b) X.voice(r.b.k); if (r.b && r.b.rounds) X.say(r.tricks.map(function (t) { return TIP[t]; })[0]);
   if (has(r, 'fog')) for (i = 0; i < (r.soft ? 2 : 3); i++) { var f = document.createElement('div'); f.className = 'fog'; bd.appendChild(f); fogs.push(f); drift(f); }
   if (has(r, 'dark')) { light = document.createElement('canvas'); light.className = 'gloom'; bd.appendChild(light); r.spot = g.P.N / 2 | 0; glow(); bd.addEventListener('pointerdown', look, true); bd.addEventListener('pointermove', look, true); }
   if (r.team) { r.seen = g.b.slice(); var q = r.early; r.early = []; q.forEach(function (x) { heard(x[0], x[1]); }); X.say('Work together. ' + (has(r, 'fog') ? 'The fog hides different squares on each phone.' : has(r, 'dark') ? 'Each of you lights a different spot.' : 'You share one board and three lanterns.')); }
   strip(); ahead(r);
 }
 function drift(f) { var s = 44; f.style.cssText = 'width:' + s + '%;height:' + s + '%;left:' + Math.random() * (100 - s) + '%;top:' + Math.random() * (100 - s) + '%'; }
-function look(e) { var g = X.G, bd = $('.board'); if (!g || !g.race || !has(g.race, 'dark')) return; if (e.type === 'pointermove' && !e.buttons && e.pointerType === 'mouse') return; var b = bd.getBoundingClientRect(), n = g.n, x = Math.floor((e.clientX - b.left) / b.width * n), y = Math.floor((e.clientY - b.top) / b.height * n); if (x >= 0 && y >= 0 && x < n && y < n) { g.race.spot = y * n + x; glow(); } }
+function look(e) { var g = X.G, bd = $('.board'); if (!g || !g.race || !has(g.race, 'dark')) return; if (e.type === 'pointermove' && !e.buttons && e.pointerType === 'mouse') return; var b = bd.getBoundingClientRect(), n = g.n, x = Math.floor((e.clientX - b.left) / b.width * n), y = Math.floor((e.clientY - b.top) / b.height * n); if (g.race.turned) { x = n - 1 - x; y = n - 1 - y; } if (x >= 0 && y >= 0 && x < n && y < n) { g.race.spot = y * n + x; glow(); } }
 function glow() {
   var g = X.G; if (!light || !g) return; var w = light.clientWidth, c = light.getContext('2d'), u = (w - 8) / g.n; if (!w) return; light.width = light.height = w; c.fillStyle = 'rgba(6,12,28,.955)'; c.fillRect(0, 0, w, w); c.globalCompositeOperation = 'destination-out';
   function hole(i, q) { var x = 4 + (i % g.n + .5) * u, y = 4 + ((i / g.n | 0) + .5) * u, k = c.createRadialGradient(x, y, u * q * .45, x, y, u * q); k.addColorStop(0, 'rgba(0,0,0,1)'); k.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = k; c.beginPath(); c.arc(x, y, u * q, 0, 7); c.fill(); }
@@ -129,33 +160,38 @@ function paw(c) {
 }
 function swipe(g) {
   var xs = []; g.b.forEach(function (v, c) { if (v === 1) xs.push(c); }); if (!xs.length) return; var c = rnd(xs); paw(c);
-  wait(380, function () { if (X.G !== g || g.over || g.b[c] !== 1) return; g.b[c] = 0; X.redraw(); if (g.race.team) sync(true); }); X.say('“' + rnd(g.race.b.jeer) + '” A ✕ is gone.');
+  wait(380, function () { if (X.G !== g || g.over || g.b[c] !== 1) return; g.b[c] = 0; X.redraw(); if (g.race.team) sync(true); }); heckle('jeer'); X.say('A ✕ is gone.');
 }
 function tick() { // once a second
   var g = X.G, r = g.race; r.t++; r.beat++;
   if (has(r, 'steal') && (!r.team || r.team.host) && r.beat % (r.soft ? 18 : 12) === 0) swipe(g);
   if (has(r, 'fog') && r.beat % 9 === 0) fogs.forEach(drift);
+  if (has(r, 'leaf') && r.beat % (r.soft ? 20 : 14) === 3 && Object.keys(covers(r)).length < 6) drop('leaf', r.soft ? 2 : 3);
+  if (has(r, 'ice')) { Object.keys(covers(r)).forEach(function (i) { if (r.cover[i].kind === 'ice' && r.beat >= r.cover[i].till) lift(r, i); }); if (r.beat % (r.soft ? 16 : 11) === 3) drop('ice', r.soft ? 2 : 4); }
+  if (has(r, 'flip') && CANTURN && r.beat % (r.soft ? 24 : 16) === 0) { r.turned = !r.turned; $('.board').classList.toggle('turned', r.turned); X.snd('swipe'); }
+  if (has(r, 'paint') && r.beat % (r.soft ? 18 : 12) === 0) { r.hue = (r.hue || 0) + 1; X.paint(); X.snd('swipe'); }
+  if (r.b && r.beat - r.spoke > r.next) heckle('taunt');
   if (r.max && r.team && r.team.host && r.beat % 5 === 0) send({ k: 'left', n: r.left });
-  if (r.max) { r.left--; if (r.left === 30 && r.b) X.say('He’s nearly here!'); if (r.left <= 0) { r.left = 0; strip(); return lost(r.kind === 'blitz' ? '' : r.b.name + ' reached the camp.'); } }
+  if (r.max) { r.left--; if (r.left === 30 && r.b) X.say(r.b.name + ' is nearly here!'); if (r.left <= 0) { r.left = 0; strip(); return lost(r.kind === 'blitz' ? '' : r.b.name + ' reached the camp.'); } }
   strip();
 }
 function clock(g) { return g.race.max ? fmt(Math.max(0, g.race.left)) : fmt(g.race.t); }
 function strip() {
   var g = X.G, el = $('.field'), r = g.race, up = X.tents().length, k = r.list ? r.list.length : 1; if (!el) return;
   if (r.kind !== 'boss') { el.innerHTML = '<div class="tally"><b>' + r.at + '</b> ' + (r.at === 1 ? 'board' : 'boards') + ' cleared</div>'; return; }
-  var hp = 1 - (r.at + up / g.n) / k; if (!el.querySelector('.hp')) el.innerHTML = '<div class="bossbar">' + X.img('boss_' + r.b.k) + '<span><b>' + r.b.name + '</b><span class="hp"><i></i></span></span></div>' + (r.b.trick === 'charge' ? '<div class="run"><span class="ground"><i class="go2">' + X.img('boss_moose') + '</i>' + X.img('tent_ridge') + '</span></div>' : '');
+  var hp = 1 - (r.at + up / g.n) / k; if (!el.querySelector('.hp')) el.innerHTML = '<div class="bossbar">' + X.img('boss_' + r.b.k) + '<span><b>' + r.b.name + '</b><span class="hp"><i></i></span></span></div>' + (r.b.trick === 'charge' ? '<div class="run"><span class="ground"><i class="go2">' + X.img('boss_' + r.b.k) + '</i>' + X.img('tent_ridge') + '</span></div>' : '');
   var i = el.querySelector('.hp i'), w = hp * 100 + '%'; if (i.style.width !== w) { i.style.width = w; if (up || r.at) { var f = el.querySelector('.bossbar img'); f.classList.remove('ouch'); void f.offsetWidth; f.classList.add('ouch'); } }
   var m = el.querySelector('.go2'); if (m) m.style.left = (1 - r.left / r.max) * 86 + '%';
 }
-function pitched() { glow(); strip(); }
+function pitched() { var g = X.G, r = g.race; glow(); strip(); g.b.forEach(function (v, i) { if (v === 2) lift(r, i); }); if (r.b && r.beat - r.spoke > 4 && Math.random() < .45 && X.tents().length < g.n) heckle('good'); }
 function mistake() { // returns extra text for the message line
   var r = X.G.race, out = ''; r.miss++; if (r.team) send({ k: 'oops', at: r.at });
   if (r.kind === 'blitz') { r.left = Math.max(1, r.left - 10); out = ' 10 seconds lost.'; }
-  else { r.lamps--; if (r.b) out = ' “' + rnd(r.b.jeer) + '”'; if (r.b && r.max) { r.left = Math.max(1, r.left - 20); } }
+  else { r.lamps--; heckle('jeer'); if (r.b && r.max) { r.left = Math.max(1, r.left - 20); } }
   dimmed(); return out;
 }
 function solved(g) {
-  var r = g.race; if (r.team) sync(); X.S.st.solved++; if (!g.miss) X.S.st.flawless++; X.countCamp(); r.at++; X.save(); $('.board').classList.add('won'); [].forEach.call(document.querySelectorAll('.fog,.gloom'), function (e) { e.remove(); }); light = null; stripSafe(r);
+  var r = g.race; if (r.team) sync(); X.S.st.solved++; if (!g.miss) X.S.st.flawless++; X.countCamp(); r.at++; X.save(); $('.board').classList.add('won'); [].forEach.call(document.querySelectorAll('.fog,.gloom,.cover'), function (e) { e.remove(); }); light = null; stripSafe(r);
   if (r.kind !== 'boss' || r.at < r.list.length) { X.snd('win'); return wait(r.kind === 'blitz' ? 550 : 1300, function () { if (X.G === g) deal(r); }); }
   X.snd('win'); X.celebrate(); var b = r.b, had = wins()[b.k]; if (!b.week) wins()[b.k] = Math.max(had || 0, r.soft ? 1 : 2);
   var pay = had ? 2 : 15, ft = X.S.feat, tm = r.t + r.miss * 15; if (r.team) { ft.team = 1; pay = 10; } if (b.k === 'bear' && !b.week && !r.soft && !r.miss && !r.team) ft.iron = 1;
@@ -169,7 +205,7 @@ function solved(g) {
 }
 function stripSafe(r) { var i = document.querySelector('.hp i'); if (i && r.list) i.style.width = (1 - r.at / r.list.length) * 100 + '%'; }
 function lost(why) {
-  var g = X.G, r = g.race; g.over = true; X.foot(); X.snd('boom'); if (r.team) return r.team.done(false, r.b, r, 0, why);
+  var g = X.G, r = g.race; g.over = true; X.foot(); X.snd('boom'); if (r.b) { X.talk(r.b.k, r.b.lose); why = '“' + r.b.lose + '”<br>' + why; } if (r.team) return r.team.done(false, r.b, r, 0, why);
   if (r.kind === 'boss') return X.sheet('<div class="center col">' + X.img('boss_' + r.b.k, 'bossbig') + '<h2>' + r.b.name + ' wins this time</h2><p class="soft">' + why + '</p></div><button class="btn main" data-a="re">Try again</button><button class="btn" data-a="x">Back to adventures</button>', { re: function () { X.hide(); if (r.b.week) { var raws = r.raws; r = start(r.b, true); r.raws = raws; deal(r); } else start(r.b); }, x: function () { X.hide(); X.show('quest'); } }, null, function () { X.hide(); X.show('quest'); });
   var k = r.kind, old = X.S[k] || 0, best = r.at > old, pay = Math.min(10, Math.floor(r.at / 2)); if (best) X.S[k] = r.at; X.S.mallow += pay; X.save(); if (best) X.celebrate();
   X.sheet('<div class="center col"><h2>' + (k === 'blitz' ? 'Time’s up' : 'The hike ends here') + '</h2><div class="big">' + r.at + '</div><p class="soft">' + (r.at === 1 ? 'board' : 'boards') + ' cleared. ' + (best ? 'That’s your best yet!' : 'Your best is ' + old + '.') + '</p>' + (pay ? '<p class="purse">+' + pay + ' ' + MALLOW + '</p>' : '') + '</div><button class="btn main" data-a="re">Go again</button><button class="btn" data-a="x">Back to adventures</button>', { re: function () { X.hide(); mode(k); }, x: function () { X.hide(); X.show('quest'); } }, null, function () { X.hide(); X.show('quest'); });
@@ -181,11 +217,12 @@ function page(top) {
   if (gentle === null) gentle = !!X.S.set.nolives; var w = wins(), h = '<div class="wrap"><button class="btn slim" data-a="tab camp">' + IC.back + 'Camp</button>' + top;
   var bo = bounty(), hl = hunters(); h += '<h3>Wanted this week</h3><button class="item bosscard" data-a="weekly"><span class="pic">' + X.img('boss_' + bo.k) + '</span><span class="sp"><h3>' + bo.name + ' returns</h3><span class="small">' + SAY[bo.tricks[0]].charAt(0).toUpperCase() + SAY[bo.tricks[0]].slice(1) + ' and ' + SAY[bo.tricks[1]] + '</span></span>' + IC.next + '</button>' + (hl.length ? '<div class="board-list">' + hl.map(function (p, i) { return '<div><b class="rank">' + (i + 1) + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + (p.soft ? ' <span class="soft small">gentle</span>' : '') + '</span><b>' + fmt(p.t) + '</b></div>'; }).join('') + '</div>' : '');
   h += '<h3>Trouble at camp</h3><div class="seg" role="group" aria-label="Boss difficulty"><button data-a="soft 1" class="' + (gentle ? 'on' : '') + '" aria-pressed="' + gentle + '">Gentle</button><button data-a="soft 0" class="' + (gentle ? '' : 'on') + '" aria-pressed="' + !gentle + '">Full strength</button></div>';
-  h += BOSSES.map(function (b, i) { var o = opened(i); return '<button class="item bossrow' + (o ? '' : ' shut') + '" data-a="boss ' + i + '"><span class="pic">' + X.img('boss_' + b.k) + '</span><span class="sp"><h3>' + (o ? b.name : '???') + '</h3><span class="soft small">' + (w[b.k] ? 'Beaten' + (w[b.k] === 2 ? ' at full strength' : ' on gentle') : o ? b.what.charAt(0).toUpperCase() + b.what.slice(1) : 'Beat ' + BOSSES[i - 1].name + ' first') + '</span></span>' + (w[b.k] ? X.img('p_trophy', 'cup') : o ? IC.next : IC.lock) + '</button>'; }).join('');
-  h += '<p class="soft small">To take on a boss together, start a Wi-Fi race in Family and choose Team up.</p><h3>Special challenges</h3>' + [['blitz', 'Blitz', 'Clear as many small boards as you can in 3 minutes. A mistake costs 10 seconds.', 'p_duel'], ['hike', 'Long Hike', 'Boards keep getting harder. One set of three lanterns has to last.', 'p_post']].map(function (m) { return '<button class="item" data-a="mode ' + m[0] + '"><span class="pic">' + X.img(m[3]) + '</span><span class="sp"><h3>' + m[1] + '</h3><span class="soft small">' + m[2] + '</span></span>' + IC.next + '</button>'; }).join('');
+  var nb = nextBoss(), beat = BOSSES.filter(function (b) { return w[b.k]; }).length; if (nb) { X.voice(nb.k); var ni = BOSSES.indexOf(nb); h += '<button class="item bosscard" data-a="boss ' + ni + '"><span class="pic">' + X.img('boss_' + nb.k) + '</span><span class="sp"><h3>' + (beat ? 'Next: ' : 'First up: ') + nb.name + '</h3><span class="small">' + nb.what.charAt(0).toUpperCase() + nb.what.slice(1) + '</span></span>' + IC.next + '</button>'; }
+  h += '<p class="soft small">' + beat + ' of ' + BOSSES.length + ' beaten</p>' + GANGS.map(function (nm, q) { return '<h3>' + nm + '</h3><div class="foes">' + BOSSES.slice(q * 5, q * 5 + 5).map(function (b, j) { var i = q * 5 + j, o = opened(i); return '<button class="' + (o ? '' : 'shut') + '" data-a="boss ' + i + '" aria-label="' + (o ? b.name + (w[b.k] ? ', beaten' : '') : 'Locked boss') + '">' + X.img('boss_' + b.k) + (w[b.k] ? '<i class="tick">' + X.img('p_trophy') + '</i>' : '') + (o ? b.name : '???') + '</button>'; }).join('') + '</div>'; }).join('');
+  h += '<p class="soft small">To take on a boss together, tap Race live in Family and choose Team up on a boss.</p><h3>Special challenges</h3>' + [['blitz', 'Blitz', 'Clear as many small boards as you can in 3 minutes. A mistake costs 10 seconds.', 'p_duel'], ['hike', 'Long Hike', 'Boards keep getting harder. One set of three lanterns has to last.', 'p_post']].map(function (m) { return '<button class="item" data-a="mode ' + m[0] + '"><span class="pic">' + X.img(m[3]) + '</span><span class="sp"><h3>' + m[1] + '</h3><span class="soft small">' + m[2] + '</span></span>' + IC.next + '</button>'; }).join('');
   ['blitz', 'hike'].forEach(function (k) { var l = X.R.people.filter(function (p) { return p.s[k]; }).sort(function (a, b) { return b.s[k] - a.s[k]; }); if (l.length) h += '<h3>Best ' + (k === 'blitz' ? 'Blitz' : 'Long Hike') + '</h3><div class="board-list">' + l.map(function (p, i) { return '<div><b class="rank">' + (i + 1) + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + '</span><b>' + p.s[k] + '</b></div>'; }).join('') + '</div>'; });
   return h + '</div>';
 }
-return { page: page, meet: meet, mode: mode, soft: function (v) { gentle = !!+v; }, reset: function () { gentle = null; }, begin: begin, tick: tick, clock: clock, pitched: pitched, mistake: mistake, solved: solved, reveal: reveal, nextBoss: nextBoss, scene: scene, weekly: weekly, bounty: bounty, team: team, teamBoards: teamBoards, heard: heard, sync: sync, get cutBoss() { return cutBoss; },
+return { block: block, heckle: heckle, page: page, meet: meet, mode: mode, soft: function (v) { gentle = !!+v; }, reset: function () { gentle = null; }, begin: begin, tick: tick, clock: clock, pitched: pitched, mistake: mistake, solved: solved, reveal: reveal, nextBoss: nextBoss, scene: scene, weekly: weekly, bounty: bounty, team: team, teamBoards: teamBoards, heard: heard, sync: sync, get cutBoss() { return cutBoss; },
   stop: function () { token++; }, get cut() { return cutEnd; }, BOSSES: BOSSES };
 };

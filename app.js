@@ -10,16 +10,16 @@ var REVIVE = 5, HINTCOST = 3;
 function fresh() {
   return {
     seen: false, trail: {}, daily: {}, season: {}, best: {}, games: {}, last: {}, boss: {}, weekly: {}, feat: {}, badges: {}, groups: [], pid: '', inbox: [], circle: 0, hide: {}, mine: [], bell: 0, blitz: 0, hike: 0, skip: 1, hints: 5, mallow: 10,
-    own: { tent: ['ridge'], pal: ['meadow'], fx: ['fireflies'], hat: ['none'] }, use: { tent: 'ridge', pal: 'meadow', fx: 'fireflies', hat: 'none' },
+    own: { tent: ['ridge'], pal: ['meadow'], fx: ['fireflies'], hat: ['none'], mark: ['x'], frame: ['timber'] }, use: { tent: 'ridge', pal: 'meadow', fx: 'fireflies', hat: 'none', mark: 'x', frame: 'timber' },
     st: { solved: 0, flawless: 0, streak: 0, longest: 0, last: '' }, week: { k: '', n: 0 }, wild: { E: 0, N: 0, H: 0, U: 0 }, made: {},
-    set: { manual: 1, auto: false, clash: true, timer: true, contrast: false, theme: 'auto', sfx: true, tunes: true, buzz: 2, nolives: false, expert: false, tapx: false }
+    set: { manual: 2, voice: true, loud: false, auto: false, clash: true, timer: true, contrast: false, theme: 'auto', sfx: true, tunes: true, buzz: 2, nolives: false, expert: false, tapx: false }
   };
 }
 function fill(o) {
   var d = fresh();
   Object.keys(o || {}).forEach(function (k) { if (/^(set|use|st|own)$/.test(k)) Object.keys(o[k]).forEach(function (j) { d[k][j] = o[k][j]; }); else if (k in d) d[k] = o[k]; });
   if (o && o.set && o.set.buzz === undefined) d.set.buzz = o.set.haptic === 2 ? 3 : o.set.haptic === false || o.set.haptic === 0 ? 0 : 2; // was off/light/strong
-  if (!(o && o.set && o.set.manual)) d.set.auto = false;                  // earlier versions had this on for everyone
+  if (d.set.manual !== 2) { d.set.auto = false; d.set.manual = 2; }       // auto-fill is off for everyone until they choose it
   return d;
 }
 /* R = everything on this phone. S = the progress of whoever is playing now. */
@@ -122,12 +122,12 @@ function coach() { // sets G.race.aim (squares that still need doing) and moves 
   var s = steps[r.step]; r.aim = s.on; r.v = s.v; r.text = s.text; $('.board').classList.add('hinting');
   G.cells.forEach(function (e, c) { e.classList.toggle('src', s.src.indexOf(c) >= 0); e.classList.toggle('aim', s.on.indexOf(c) >= 0 && G.b[c] !== s.v); e.classList.add('good'); }); foot();
 }
-function gated(c) { return G.race && G.race.aim && G.race.aim.indexOf(c) < 0; }
+function gated(c) { if (G.race && G.race.q && Q.block(c)) return true; return G.race && G.race.aim && G.race.aim.indexOf(c) < 0; }
 
 /* ---------- sound and touch ---------- */
 var lastTick = 0, Au = Sound({
-  on: function () { return S.set.sfx; }, tunes: function () { return S.set.tunes; }, quiet: function () { return !!(N && N.quiet && N.quiet()); },
-  want: function () { var b = G && G.race && G.race.b; if (Q && Q.cut) b = Q.cutBoss || b; return b ? { song: 'm_' + b.k, vol: .42 } : { song: 'm_camp', vol: G ? .2 : .34, place: G ? null : isNight() ? 'a_night' : 'a_day' }; }
+  on: function () { return S.set.sfx; }, tunes: function () { return S.set.tunes; }, quiet: function () { return !S.set.loud && !!(N && N.quiet && N.quiet()); }, voice: function () { return S.set.voice; },
+  want: function () { var b = G && G.race && G.race.b; if (Q && Q.cut) b = Q.cutBoss || b; return b ? { song: b.song || 'm_' + b.k, vol: .42, rate: b.pace } : { song: 'm_camp', vol: G ? .2 : .34, place: G ? null : isNight() ? 'a_night' : 'a_day' }; }
 });
 function music() { Au.tune(); }
 function snd(k) {
@@ -158,24 +158,24 @@ function bind(el, acts) {
 
 /* ---------- screens ---------- */
 var view = 'camp', calMonth = null, G = null;
-var TABS = [['camp', 'Camp'], ['trail', 'Trail'], ['daily', 'Daily'], ['family', 'Family'], ['pack', 'Pack']], NAVIMG = { camp: 'tent_ridge', trail: 'p_post', daily: 'p_cal', pack: 'p_trophy' };
+var TABS = [['camp', 'Camp'], ['trail', 'Trail'], ['daily', 'Daily'], ['family', 'Family'], ['shop', 'Store']], NAVIMG = { camp: 'tent_ridge', trail: 'p_post', daily: 'p_cal', shop: 'hat_wizard' };
 function show(v) {
   if (G) leave(); F.D = null; Q.stop(); view = v; nav.hidden = false; document.body.className = '';
-  nav.innerHTML = TABS.map(function (t) { return '<button data-a="tab ' + t[0] + '"' + (v === t[0] ? ' aria-current="page"' : '') + '>' + (NAVIMG[t[0]] ? img(NAVIMG[t[0]]) : critter(F.me() ? F.me().who : 'bear') + (On && On.count() ? '<i class="dot" aria-label="new"></i>' : '')) + t[1] + '</button>'; }).join('');
+  nav.innerHTML = TABS.map(function (t) { return '<button data-a="tab ' + t[0] + '"' + (v === t[0] || (v === 'pack' && t[0] === 'shop') ? ' aria-current="page"' : '') + '>' + (NAVIMG[t[0]] ? img(NAVIMG[t[0]]) : critter(F.me() ? F.me().who : 'bear') + (On && On.count() ? '<i class="dot" aria-label="new"></i>' : '')) + t[1] + '</button>'; }).join('');
   bind(nav, { tab: function (t) { calMonth = null; show(t); } });
   app.innerHTML = screens[v](); app.scrollTop = 0; bind(app, acts);
-  if (v === 'camp') { var pic = $('.scene'), go = function () { if ($('.alive')) Live.camp($('.alive'), pic, isNight(), Ex.newYear()); }; if (pic.complete) go(); else pic.onload = go; var st = stage(), was = R.fam.shown; if (was === undefined || was > st) R.fam.shown = st; else if (was < st) { R.fam.shown = st; save(); setTimeout(function () { if (view === 'camp' && !G && veil.hidden && !Q.cut) Q.reveal(was, st); }, 500); } } else Live.stop();
+  if (v === 'shop') Sh.mount(); if (v === 'camp') { var pic = $('.scene'), go = function () { if ($('.alive')) Live.camp($('.alive'), pic, isNight(), Ex.newYear()); }; if (pic.complete) go(); else pic.onload = go; var st = stage(), was = R.fam.shown; if (was === undefined || was > st) R.fam.shown = st; else if (was < st) { R.fam.shown = st; save(); setTimeout(function () { if (view === 'camp' && !G && veil.hidden && !Q.cut) Q.reveal(was, st); }, 500); } } else Live.stop();
   music(); Ex.check(); if (v === 'camp') Ex.gift(); if (v === 'family') On.sync(); if (v === 'camp') setTimeout(On.welcome, 900);
   if (v === 'trail') { var n = $('.now'); n && n.scrollIntoView({ block: 'center' }); }
 }
-function re() { var y = app.scrollTop; app.innerHTML = screens[view](); app.scrollTop = y; }
+function re() { var y = app.scrollTop; app.innerHTML = screens[view](); app.scrollTop = y; if (view === 'shop') Sh.mount(); }
 var acts = {
-  play: function (id) { play(id); }, settings: function () { settings(); }, tab: function (t) { show(t); }, guide: function () { guide(); }, how: function () { how(); }, wild: wild, boss: function (i) { Q.meet(+i); }, weekly: function () { Q.weekly(); }, group: function (id) { On.open(id); }, newgroup: function () { On.create(); }, circle: function () { On.connect(); }, race: function () { On.race(); }, maker: function () { Mo.maker(); }, story: function () { Mo.story(); }, bell: function () { On.bell(); }, joingroup: function () { On.join(); }, ginvite: function () { On.invite(); }, gleave: function () { On.leave(); }, gplay: function () { On.together(); }, gwho: function (id) { On.poke(id); }, gcamp: function () { On.build(); re(); }, gtab: function (t) { On.setTab(t); re(); }, inbox: function (i) { On.inbox(+i); }, invite: function () { send(Ex.invite()); }, badge: function (i) { Ex.tell(+i); }, mode: function (k) { Q.mode(k); }, soft: function (v) { Q.soft(v); var y = app.scrollTop; app.innerHTML = screens.quest(); app.scrollTop = y; }, leap: skipAhead, lesson: function () { lesson(); },
+  play: function (id) { play(id); }, settings: function () { settings(); }, tab: function (t) { show(t); }, guide: function () { guide(); }, how: function () { how(); }, wild: wild, boss: function (i) { Q.meet(+i); }, weekly: function () { Q.weekly(); }, shopcat: function (c) { Sh.cat(c); }, pick: function (v) { Sh.pick(v); }, buy: function () { Sh.buy(); }, group: function (id) { On.open(id); }, newgroup: function () { On.create(); }, circle: function () { On.connect(); }, race: function () { On.race(); }, maker: function () { Mo.maker(); }, story: function () { Mo.story(); }, bell: function () { On.bell(); }, joingroup: function () { On.join(); }, ginvite: function () { On.invite(); }, gleave: function () { On.leave(); }, gplay: function () { On.together(); }, gwho: function (id) { On.poke(id); }, gcamp: function () { On.build(); re(); }, gtab: function (t) { On.setTab(t); re(); }, inbox: function (i) { On.inbox(+i); }, invite: function () { send(Ex.invite()); }, badge: function (i) { Ex.tell(+i); }, mode: function (k) { Q.mode(k); }, soft: function (v) { Q.soft(v); var y = app.scrollTop; app.innerHTML = screens.quest(); app.scrollTop = y; }, leap: skipAhead, lesson: function () { lesson(); },
   month: function (d) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +d, 1); var y = app.scrollTop; app.innerHTML = screens.daily(); app.scrollTop = y; },
-  wear: function (v) { wear(v.split('/')); }, hints: function () { buyHint(); show('pack'); },
+  hints: function () { buyHint(); re(); },
   who: function (id) { F.pick(+id); }, add: function () { F.person(); }, me: function () { F.person(F.me()); }, duel: function () { F.duelSetup(); }, wifi: function () { F.wifi(); }, dare: function () { F.dare(); }, open: function () { F.openCode(); }, note: function () { F.note(); }, unshare: function () { F.unshare(); }
 };
-function purse() { return '<span class="purse" aria-label="' + S.mallow + ' marshmallows">' + MALLOW + ' ' + S.mallow + '</span>'; }
+function purse() { return '<button class="purse" data-a="tab shop" aria-label="' + S.mallow + ' marshmallows. Open the store">' + MALLOW + ' ' + S.mallow + '</button>'; }
 function top(t) { return '<div class="row"><h2>' + t + '</h2><span class="sp"></span>' + purse() + '<button class="icon" data-a="settings" aria-label="Settings">' + IC.gear + '</button></div>'; }
 function size(p) { return p.n + '×' + p.n + ' ' + DNAME[p.d]; }
 function monday() { var t = today(); return shift(t, -(((dayNo(t) % 7) + 7) % 7)); }
@@ -189,7 +189,7 @@ var screens = {
     return '<div class="hero">' + img('camp_' + (isNight() ? 'night' : 'day') + st, 'scene') + '<canvas class="alive" aria-hidden="true"></canvas><div class="top row">' + (m ? '<button class="mechip" data-a="tab family">' + face(m.who) + esc(m.name) + '</button>' : '') + '<span class="sp"></span>' + purse() + '<button class="icon round" data-a="settings" aria-label="Settings">' + IC.gear + '</button></div><h1 class="title">' + img('p_title') + '<span class="sr">Tentative</span></h1></div>' +
       '<div class="wrap home"><button class="go" data-a="play t:' + l + '"><span>' + (S.games['t:' + l] ? 'Back to level ' : 'Level ') + l + '<small>' + STRETCH[((l - 1) / 10) | 0] + ', ' + size(p) + '</small></span></button>' + (leaps().length ? '<button class="btn" data-a="leap">Too easy? Skip ahead</button>' : '') + On.compare() +
       (function () { var b = Q.nextBoss(); return '<button class="item bosscard" data-a="tab quest"><span class="pic">' + img('boss_' + (b ? b.k : 'bear')) + '</span><span class="sp"><h3>' + (b ? 'Trouble at camp' : 'Adventures') + '</h3><span class="small">' + (b ? b.name + ', ' + b.what : 'All bosses beaten. Try Blitz or a Long Hike.') + '</span></span>' + IC.next + '</button>'; })() +
-      '<div class="item flat"><span class="sp"><h3>' + (nx ? 'Next at camp: ' + nx[1][0].toLowerCase() + nx[1].slice(1) : 'Your family camp is complete') + '</h3><span class="soft small">' + (nx ? more + ' more board' + (more === 1 ? '' : 's') + ' from anyone in the family' : tot + ' boards solved together') + '</span><div class="bar"><i style="width:' + (nx ? (tot - CAMP[st][0]) / (nx[0] - CAMP[st][0]) * 100 : 100) + '%"></i></div></span></div><div class="tiles">' +
+      '<button class="item" data-a="tab shop"><span class="pic">' + img('hat_wizard') + '</span><span class="sp"><h3>Camp store</h3><span class="soft small">Tents, hats and more for your ' + S.mallow + ' marshmallows</span></span>' + IC.next + '</button><div class="item flat"><span class="sp"><h3>' + (nx ? 'Next at camp: ' + nx[1][0].toLowerCase() + nx[1].slice(1) : 'Your family camp is complete') + '</h3><span class="soft small">' + (nx ? more + ' more board' + (more === 1 ? '' : 's') + ' from anyone in the family' : tot + ' boards solved together') + '</span><div class="bar"><i style="width:' + (nx ? (tot - CAMP[st][0]) / (nx[0] - CAMP[st][0]) * 100 : 100) + '%"></i></div></span></div><div class="tiles">' +
       tile('play d:' + t, done ? tent(S.use.tent) : img('p_cal'), done ? 'Done in ' + fmt(done.t) : 'Today’s daily', size(dp) + (streak() ? ', ' + streak() + '-day streak' : '')) + tile('tab family', img('p_duel'), 'Race someone', 'Here, on Wi-Fi or by text') +
       tile('wild', img('p_post'), 'Backcountry', 'Endless new boards') + tile('tab season', tent(ev.e.tent), ev.e.name, sd + ' of 12, ' + ev.days + ' days left') + '</div>' +
       '<div class="item flat"><span class="sp"><h3>This week’s trek</h3><span class="soft small">' + (w.n >= 10 ? 'Finished. A new trek starts Monday.' : 'Clear 10 boards by Sunday for 2 hints and 5 marshmallows') + '</span><div class="bar"><i style="width:' + Math.min(100, w.n * 10) + '%"></i></div></span><b>' + Math.min(w.n, 10) + '/10</b></div>' +
@@ -197,6 +197,7 @@ var screens = {
   },
   group: function () { return On.page(top); },
   quest: function () { return Q.page(top('Adventures')); },
+  shop: function () { return Sh.page(); },
   family: function () {
     function card(a, pic, b, s) { return '<button class="item" data-a="' + a + '"><span class="pic">' + img(pic) + '</span><span class="sp"><h3>' + b + '</h3><span class="soft small">' + s + '</span></span>' + IC.next + '</button>'; }
     var m = F.me(), t = today(), P = R.people, h = '<div class="wrap">' + top('Family') + '<div class="people">' + P.map(function (p) { return '<button data-a="who ' + p.id + '" class="' + (p.id === R.cur ? 'on' : '') + '" aria-pressed="' + (p.id === R.cur) + '">' + face(p.who) + esc(p.name) + (R.fam.notes.some(function (n) { return n.to === p.id; }) ? '<i class="dot" aria-label="has a note"></i>' : '') + '</button>'; }).join('') + '<button data-a="add"><span class="face plus">' + IC.plus + '</span>Add</button></div>';
@@ -245,33 +246,14 @@ var screens = {
     return h + '</div>';
   },
   pack: function () {
-    var st = S.st, h = '<div class="wrap">' + top('Pack') + '<div class="stats"><div><b>' + st.solved + '</b>solved</div><div><b>' + (st.solved ? Math.round(st.flawless / st.solved * 100) : 0) + '%</b>no mistakes</div><div><b>' + streak() + '</b>day streak</div></div>';
-    h += '<div class="item"><span class="pic">' + img('who_owl') + '</span><span class="sp"><h3>' + S.hints + (S.hints === 1 ? ' hint' : ' hints') + '</h3><span class="soft small">The owl points the way, then explains if you ask</span></span><button class="btn" data-a="hints"' + (S.mallow < HINTCOST ? ' disabled' : '') + ' aria-label="Buy a hint for 3 marshmallows">+1 for ' + HINTCOST + ' ' + MALLOW + '</button></div>';
-    h += Ex.grid() + '<h3>Hats</h3><div class="gear">' + gear('hat', HATS, function (k) { return '<span class="face try" style="--f:' + WHOBG[(F.me() || { who: 'bear' }).who.split('+')[0]] + '">' + critter((F.me() || { who: 'bear' }).who.split('+')[0] + '+' + k) + '</span>'; }) + '</div>';
-    h += '<h3>Tents</h3><div class="gear">' + gear('tent', TENTS, function (k) { return tent(k); }) + '</div><h3>Ground colours</h3><div class="gear">' + gear('pal', PALS, function (k) { return '<span class="sw">' + colours(PALS[k].c).slice(0, 8).map(function (c) { return '<i style="background:' + c.hex + '"></i>'; }).join('') + '</span>'; }) + '</div><h3>Celebrations</h3><div class="gear">' + gear('fx', FX, function (k) { return '<span class="dots">' + FX[k].col.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>'; }) + '</div>';
+    var st = S.st, h = '<div class="wrap"><button class="btn slim" data-a="tab shop">' + IC.back + 'Store</button>' + top('Badges and stats') + '<div class="stats"><div><b>' + st.solved + '</b>solved</div><div><b>' + (st.solved ? Math.round(st.flawless / st.solved * 100) : 0) + '%</b>no mistakes</div><div><b>' + streak() + '</b>day streak</div></div>';
+    h += Ex.grid();
     var b = Object.keys(S.best).sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10) || 'ENHU'.indexOf(a.slice(-1)) - 'ENHU'.indexOf(b.slice(-1)); });
     h += '<h3>Best times</h3>' + (b.length ? '<table><tr><th>Board</th><th>Fastest</th><th>Average</th><th>Solved</th></tr>' + b.map(function (k) { var x = S.best[k], n = parseInt(k, 10); return '<tr><td>' + n + '×' + n + ' ' + DNAME[k.slice(-1)] + '</td><td>' + fmt(x.b) + '</td><td>' + fmt(Math.round(x.s / x.c)) + '</td><td>' + x.c + '</td></tr>'; }).join('') + '</table>' : '<p class="soft">Solve a board to log your first time.</p>');
     return h + '</div>';
   }
 };
 function firstOpen(l) { for (var i = 1; i <= 12; i++) if (l.indexOf(i) < 0) return i; return 0; }
-function gear(kind, all, pic) {
-  return Object.keys(all).map(function (k) {
-    var g = all[k], own = S.own[kind].indexOf(k) >= 0, on = S.use[kind] === k;
-    return '<button class="' + (on ? 'on' : own ? '' : 'dim') + '" data-a="wear ' + kind + '/' + k + '" aria-pressed="' + on + '">' + pic(k) + g.name + '<small>' + (on ? 'In use' : own ? 'Tap to use' : g.badge ? g.badge : g.quest ? 'Beat Old Grizz' : g.event ? EVENTS[g.event].name + ' reward' : g.cost + ' ' + MALLOW) + '</small></button>';
-  }).join('');
-}
-function wear(v) {
-  var kind = v[0], k = v[1], g = { tent: TENTS, pal: PALS, fx: FX, hat: HATS }[kind][k], y = app.scrollTop;
-  function use() { S.use[kind] = k; if (kind === 'hat') F.me().who = okWho(F.me().who.split('+')[0] + '+' + k); save(); show('pack'); app.scrollTop = y; if (kind === 'fx') celebrate(); }
-  if (S.own[kind].indexOf(k) >= 0) return use();
-  if (g.badge) return toast('To earn this: ' + g.badge.charAt(0).toLowerCase() + g.badge.slice(1) + '.');
-  if (g.quest) return toast('Beat Old Grizz in Adventures to earn this.');
-  if (g.event) return toast('Earn this in ' + EVENTS[g.event].name + ', which starts in ' + MONTHS[EVENTS[g.event].from] + '.');
-  if (S.mallow < g.cost) return toast('You need ' + (g.cost - S.mallow) + ' more marshmallows.');
-  sheet('<h2>Get ' + g.name + '?</h2><p class="soft">It costs ' + g.cost + ' of your ' + S.mallow + ' marshmallows.</p><div class="btns"><button class="btn" data-a="no">Not now</button><button class="btn main" data-a="yes">Get it</button></div>',
-    { no: hide, yes: function () { hide(); S.mallow -= g.cost; S.own[kind].push(k); snd('coin'); use(); } });
-}
 function buyHint() { if (S.mallow < HINTCOST) return false; S.mallow -= HINTCOST; S.hints++; snd('coin'); save(); return true; }
 function track(ev) {
   return [{ at: 3, name: '6 marshmallows', pic: MALLOW, give: function () { S.mallow += 6; } }, { at: 6, name: FX[ev.e.fx].name + ' celebration', pic: '<span class="dots">' + FX[ev.e.fx].col.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>', give: function () { own('fx', ev.e.fx); } },
@@ -280,7 +262,7 @@ function track(ev) {
 function own(kind, k) { if (S.own[kind].indexOf(k) < 0) S.own[kind].push(k); }
 
 /* ---------- settings and help ---------- */
-var SETS = [['auto', 'Mark ✕ for me', 'Makes it easier: fills in the row, column, patch and neighbours of each tent. Always off in races.'], ['clash', 'Show clashes', 'Flashes the tent that broke a rule and fades finished patches'], ['tapx', 'Tap a ✕ to pitch', 'When off, tapping a ✕ clears it and a double tap pitches'], ['expert', 'Expert mode', 'Nothing is checked until every tent is up, and there are no hints. Worth 2 extra marshmallows. Starts with your next board.'], ['nolives', 'No lives', 'Tents can go anywhere and only broken rules turn red. Starts with your next board.'], ['timer', 'Show the clock'], ['contrast', 'High contrast patches', 'Stronger colours plus a pattern on every patch'], ['sfx', 'Sounds'], ['tunes', 'Music and camp sounds', 'Quiet whenever your phone is on silent or vibrate']];
+var SETS = [['auto', 'Auto-fill ✕ (solo only)', 'Rules out squares for you when you pitch a tent. Never works in the daily, races, challenges or boss fights.'], ['clash', 'Show clashes', 'Flashes the tent that broke a rule and fades finished patches'], ['tapx', 'Tap a ✕ to pitch', 'When off, tapping a ✕ clears it and a double tap pitches'], ['expert', 'Expert mode', 'Nothing is checked until every tent is up, and there are no hints. Worth 2 extra marshmallows. Starts with your next board.'], ['nolives', 'No lives', 'Tents can go anywhere and only broken rules turn red. Starts with your next board.'], ['timer', 'Show the clock'], ['contrast', 'High contrast patches', 'Stronger colours plus a pattern on every patch'], ['sfx', 'Sounds'], ['tunes', 'Music and camp sounds'], ['voice', 'Boss voices', 'They talk. They tease.'], ['loud', 'Play sound on silent', 'Keeps the game’s sound on when your phone is on silent or vibrate']];
 function settings() {
   function draw() {
     sheet('<div class="row"><h2 class="sp">Settings</h2><button class="btn" data-a="x">Done</button></div><div class="seg" role="group" aria-label="Theme">' + [['auto', 'Match phone'], ['day', 'Day'], ['night', 'Night']].map(function (t) { return '<button data-a="theme ' + t[0] + '" class="' + (S.set.theme === t[0] ? 'on' : '') + '" aria-pressed="' + (S.set.theme === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
@@ -288,7 +270,7 @@ function settings() {
       '<div class="set"><span>Vibration</span></div><div class="seg" role="group" aria-label="Vibration">' + ['Off', 'Light', 'Medium', 'Strong'].map(function (t, i) { var on = S.set.buzz === i; return '<button data-a="hap ' + i + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + t + '</button>'; }).join('') + '</div>' +
       (!N ? '' : '<button class="item" data-a="up"><span class="sp"><h3>Updates</h3><span class="soft small">' + Ex.line() + '</span></span>' + IC.next + '</button><button class="item" data-a="move"><span class="sp"><h3>Move to a new phone</h3><span class="soft small">Copy every player and their progress over Wi-Fi</span></span>' + IC.next + '</button>') +
       '<div class="btns"><button class="btn" data-a="how">How to play</button><button class="btn" data-a="guide">Field guide</button></div>',
-      { up: function () { hide(); Ex.updates(); }, move: function () { if (G) return toast('Leave this board first.'); hide(); F.move(); }, hap: function (v) { S.set.buzz = +v; re(); snd('tent'); }, x: function () { done(); }, theme: function (t) { S.set.theme = t; theme(); re(); }, t: function (k, b) { S.set[k] = !S.set[k]; b.setAttribute('aria-checked', S.set[k]); save(); if (S.set[k] && (k === 'expert' || k === 'nolives')) { S.set[k === 'expert' ? 'nolives' : 'expert'] = false; re(); } if (k === 'tunes') music(); if (k === 'sfx') snd('tent'); }, how: function () { how(done0); }, guide: function () { guide(); } }, done0);
+      { up: function () { hide(); Ex.updates(); }, move: function () { if (G) return toast('Leave this board first.'); hide(); F.move(); }, hap: function (v) { S.set.buzz = +v; re(); snd('tent'); }, x: function () { done(); }, theme: function (t) { S.set.theme = t; theme(); re(); }, t: function (k, b) { S.set[k] = !S.set[k]; b.setAttribute('aria-checked', S.set[k]); save(); if (S.set[k] && (k === 'expert' || k === 'nolives')) { S.set[k === 'expert' ? 'nolives' : 'expert'] = false; re(); } if (k === 'tunes' || k === 'loud') music(); if (k === 'voice' && !S.set.voice) Au.hush(); if (k === 'sfx') snd('tent'); }, how: function () { how(done0); }, guide: function () { guide(); } }, done0);
   }
   function re() { save(); var y = sheetEl.scrollTop; draw(); sheetEl.scrollTop = y; }
   function done0() { if (G) { G.paint(); drawAll(); hud(); } else { var y = app.scrollTop; show(view); app.scrollTop = y; } }
@@ -312,7 +294,7 @@ function guide() { sheet('<h2>Field guide</h2><p class="soft">Every board can be
 /* ---------- playing ---------- */
 var HOME = { t: 'camp', d: 'daily', s: 'season', e: 'camp', x: 'family', u: 'family' };
 function quit() { if (G.race && (G.race.kind === 'wifi' || G.race.team) && F.LK) return F.leave(true); if (G.race && G.race.kind === 'lesson') { S.seen = true; save(); } show(G.race ? G.race.q ? 'quest' : { leap: 'trail', lesson: 'camp' }[G.race.kind] || 'family' : HOME[G.p.kind]); }
-function look() { return { set: colours(S.set.contrast ? CONTRAST : PALS[S.use.pal].c), contrast: S.set.contrast }; }
+function look() { var c = colours(S.set.contrast ? CONTRAST : PALS[S.use.pal].c), h = G && G.race && G.race.hue || 0; h = h * 5 % c.length; return { set: h ? c.slice(h).concat(c.slice(0, h)) : c, contrast: S.set.contrast, frame: FRAMES[S.use.frame].c }; }
 function play(id, race) { // race: {kind:'dare', o:challenge} or {kind:'wifi'}
   if (!F.me()) return F.person(null, function () { play(id, race); });
   if (!S.seen && !(race && (race.team || /lesson|wifi/.test(race.kind)))) return lesson(function () { play(id, race); });
@@ -334,7 +316,7 @@ function play(id, race) { // race: {kind:'dare', o:challenge} or {kind:'wifi'}
   var bd = $('.board'); G.view = Board.make(bd, P, look); G.cells = G.view.cells; G.names = G.view.names;
   G.paint = function () { G.view.paint(); G.names = G.view.names; };
   Board.input(bd, {
-    n: P.n, cells: G.cells, get: function (c) { return G.b[c]; }, on: function () { return !G.over && !G.hint && Date.now() > G.cold; }, start: push, mark: function (c, v) { if (gated(c) || (G.race && G.race.aim && v !== G.race.v)) return; G.b[c] = v; draw(c); snd('x'); },
+    n: P.n, cells: G.cells, get flip() { return !!(G && G.race && G.race.turned); }, get: function (c) { return G.b[c]; }, on: function () { return !G.over && !G.hint && Date.now() > G.cold; }, start: push, mark: function (c, v) { if (gated(c) || (G.race && G.race.aim && v !== G.race.v)) return; G.b[c] = v; draw(c); snd('x'); },
     end: function () { G.last = null; if (G.hist[G.hist.length - 1] === G.b.join('')) G.hist.pop(); drawAll(); foot(); keep(); }, tap: tap, step: step, toggle: toggle, pitch: pitch
   });
   drawAll(); hud(); foot(); F.strip(); say(race ? { wifi: 'First camp up wins. A mistake freezes you for 4 seconds.', dare: 'Each mistake adds 15 seconds.', leap: 'No hints. One mistake at most.', lesson: '', blitz: '', hike: '', boss: '' }[race.kind] : G.x ? 'Expert: nothing is checked until all ' + G.n + ' tents are up.' : sv ? '' : G.free ? 'No lives on this board. Broken rules turn red.' : S.st.solved < 3 ? 'Double tap a square to pitch a tent.' : '');
@@ -343,10 +325,10 @@ function play(id, race) { // race: {kind:'dare', o:challenge} or {kind:'wifi'}
   if (race && race.q) { Q.begin(); hud(); }
   music();
 }
-var XSVG = svg('0 0 24 24', '<path d="M4 4l16 16M20 4 4 20" stroke="#16211F" stroke-width="4.6" stroke-linecap="round"/>', 'x');
+function cross() { return MARKS[S.use.mark].g; }
 function draw(c, pop) {
-  var e = G.cells[c], v = G.b[c], lit = v === 2 && (G.over || isNight()), u = v + S.use.tent + lit;
-  if (e._v !== u) { e._v = u; e.innerHTML = v === 1 ? XSVG : v === 2 ? tent(S.use.tent, pop ? 'pop' : '', lit) : ''; }
+  var e = G.cells[c], v = G.b[c], lit = v === 2 && (G.over || isNight()), u = v + S.use.tent + S.use.mark + lit;
+  if (e._v !== u) { e._v = u; e.innerHTML = v === 1 ? cross() : v === 2 ? tent(S.use.tent, pop ? 'pop' : '', lit) : ''; }
   e.setAttribute('aria-label', 'Row ' + ((c / G.n | 0) + 1) + ', column ' + (c % G.n + 1) + ', ' + G.names[G.P.reg[c]] + ', ' + ['open', 'ruled out', 'tent'][v]);
 }
 function drawAll(pop) {
@@ -394,7 +376,7 @@ function pitch(c) {
   if (!G.free && !G.sol[c]) return wrong(c);
   if (G.x && tents().length >= G.n) return say('All ' + G.n + ' tents are up. Take one down first.');
   push(); G.b[c] = 2;
-  if (S.set.auto && !G.race) G.P.peers[c].forEach(function (p) { if (!G.b[p]) G.b[p] = 1; });
+  if (S.set.auto && !G.race && G.id[0] !== 'd') G.P.peers[c].forEach(function (p) { if (!G.b[p]) G.b[p] = 1; });
   G.sp[tents().length - 1] = G.time; say(''); drawAll(c); hud(); snd('tent'); Live.puff(G.cells[c]); F.strip(); if (G.race && G.race.q) Q.pitched(); if (G.race && G.race.kind === 'wifi') F.progress();
   if (tents().length === G.n && !Object.keys(conflicts()).length) return win();
   if (G.x && tents().length === G.n) { G.miss++; snd('bad'); var bx = $('.board'); bx.classList.add('shake'); setTimeout(function () { bx.classList.remove('shake'); }, 400); say('Not yet. At least one tent is in the wrong spot.'); }
@@ -533,7 +515,9 @@ function celebrate() {
       if (f.burst) { var b = a - p.d; if (b < 0 || b > 1.6) return; var o = 1 - Math.exp(-b * 2.6); x.globalAlpha = Math.max(0, 1 - b / 1.6); x.fillStyle = p.c; x.beginPath(); x.arc(p.bx + p.vx * o * 1.3, p.by + p.vy * o * 1.3 + b * b * 34, p.r, 0, 7); x.fill(); x.globalAlpha *= .3; x.beginPath(); x.arc(p.bx + p.vx * o * 1.3, p.by + p.vy * o * 1.3 + b * b * 34, p.r * 2.8, 0, 7); x.fill(); return; }
       p.y -= f.rise * p.v; p.x += Math.sin(a * 2 + p.p) * .9; x.globalAlpha = Math.max(0, Math.min(1, a * 3, (4.2 - a) * 1.2) * (f.glow ? .55 + .45 * Math.sin(a * 5 + p.p) : .95));
       x.fillStyle = x.strokeStyle = p.c; x.beginPath();
-      if (f.leaf) x.ellipse(p.x, p.y, p.r * 1.9, p.r, a * 2 + p.p, 0, 7); else x.arc(p.x, p.y, f.ring ? p.r * 2.4 : p.r, 0, 7);
+      if (f.bit) { x.save(); x.translate(p.x, p.y); x.rotate(a * 4 * p.v + p.p); x.fillRect(-p.r, -p.r * .5 * Math.abs(Math.cos(a * 5 + p.p)) - 1, p.r * 2, p.r * Math.abs(Math.cos(a * 5 + p.p)) + 2); x.restore(); return; }
+      if (f.heart) { var hr = p.r * 1.7; x.moveTo(p.x, p.y + hr); x.bezierCurveTo(p.x - hr * 2, p.y - hr * .4, p.x - hr * .9, p.y - hr * 1.6, p.x, p.y - hr * .5); x.bezierCurveTo(p.x + hr * .9, p.y - hr * 1.6, p.x + hr * 2, p.y - hr * .4, p.x, p.y + hr); }
+      else if (f.leaf) x.ellipse(p.x, p.y, p.r * 1.9, p.r, a * 2 + p.p, 0, 7); else x.arc(p.x, p.y, f.ring ? p.r * 2.4 : p.r, 0, 7);
       if (f.ring) { x.lineWidth = 1.5; x.stroke(); } else x.fill();
       if (f.glow) { x.globalAlpha *= .25; x.beginPath(); x.arc(p.x, p.y, p.r * 3, 0, 7); x.fill(); }
     });
@@ -560,12 +544,13 @@ window.onBack = function () { // called by Android's back button; false = leave 
 };
 window.TENTATIVE = { idle: function () { return !G && !F.D && !F.LK && !Mo.E && veil.hidden && !Q.cut; }, get S() { return S; }, get R() { return R; }, get F() { return F; }, stage: stage, get Ex() { return Ex; }, get On() { return On; }, get Mo() { return Mo; }, get Au() { return Au; }, get Q() { return Q; }, get G() { return G; }, play: play, show: show, puzzle: puzzle, find: find, make: make, event: event, hide: hide };
 var F = Family({
-  N: N, sheet: sheet, hide: hide, close: function () { if (sheetClose) sheetClose(); }, toast: toast, bind: bind, esc: esc, fmt: fmt, DNAME: DNAME, img: img, XSVG: XSVG, RAW: RAW, get R() { return R; }, get S() { return S; }, get G() { return G; }, view: function () { return view; },
+  N: N, sheet: sheet, hide: hide, close: function () { if (sheetClose) sheetClose(); }, toast: toast, bind: bind, esc: esc, fmt: fmt, DNAME: DNAME, img: img, get XSVG() { return cross(); }, RAW: RAW, get R() { return R; }, get S() { return S; }, get G() { return G; }, view: function () { return view; },
   fresh: fresh, use: function (s) { S = s; if (Q) Q.reset(); theme(); music(); if (On) On.sync(); }, save: save, show: show, play: play, puzzle: puzzle, size: size, nextLevel: nextLevel, tents: tents, look: look, snd: snd, celebrate: celebrate, countCamp: countCamp, stage: stage, monday: monday, today: today, home: function () { return Ex.HOME; }, answer: function (f, c) { return On.answer(f, c); }, online: function () { return On.people(); }, groupPage: function () { show('group'); }, connect: function (f, q) { On.connect(f, q); }, send: send, get Q() { return Q; }, adopt: function (o) { R = o; S = fresh(); R.people.forEach(function (p) { p.s = fill(p.s); if (p.id === R.cur) S = p.s; }); R.ver = GAME.number; save(); theme(); show('camp'); },
   enter: enter
 });
 function enter() { if (G) leave(); F.D = null; nav.hidden = true; document.body.className = 'playing'; }
-var Mo = More({ esc: esc, fmt: fmt, img: img, sheet: sheet, hide: hide, toast: toast, bind: bind, snd: snd, save: save, show: show, play: play, celebrate: celebrate, send: send, look: look, stage: stage, monday: monday, DNAME: DNAME, F: F, enter: enter, home: function () { return Ex.HOME; }, get S() { return S; } });
+var Mo = More({ esc: esc, fmt: fmt, img: img, sheet: sheet, hide: hide, toast: toast, bind: bind, snd: snd, save: save, show: show, play: play, celebrate: celebrate, send: send, look: look, stage: stage, monday: monday, bosses: function () { return Q.BOSSES.length; }, DNAME: DNAME, F: F, enter: enter, home: function () { return Ex.HOME; }, get S() { return S; } });
+var Sh = Shop({ esc: esc, img: img, sheet: sheet, hide: hide, toast: toast, snd: snd, save: save, celebrate: celebrate, purse: purse, top: top, look: look, puzzle: puzzle, F: F, buyHint: buyHint, HINTCOST: HINTCOST, re: re, get S() { return S; } });
 var On = Online({
   goalBox: Mo.goalBox,  N: N, F: F, esc: esc, fmt: fmt, img: img, sheet: sheet, hide: hide, toast: toast, snd: snd, save: save, show: show, size: size, send: send, stage: stage, monday: monday, today: today, home: function () { return Ex.HOME; }, dev: function () { return F.dev(); },
   idle: function () { return !G && !F.D && !F.LK && !Mo.E && veil.hidden && !Q.cut; }, atCamp: function () { return view === 'camp'; }, view: function () { return view; }, refresh: function () { if (!G && !Mo.E && view === 'camp' && veil.hidden && !F.D && !Q.cut) { var c = $('.cmp'); if (c) c.outerHTML = On.compare() || '<i class="cmp"></i>'; } if (!G && !Mo.E && !F.D && (view === 'family' || view === 'group') && !F.LK && !Q.cut) re(); },
@@ -573,7 +558,7 @@ var On = Online({
 });
 var Ex = Extras({ idle: function () { return view === 'camp' && !G && !F.D && veil.hidden && !Q.cut; }, key: today, N: N, esc: esc, img: img, snd: snd, save: save, toast: toast, sheet: sheet, hide: hide, close: function () { if (sheetClose) sheetClose(); }, F: F, get S() { return S; }, get R() { return R; } });
 var Q = Quest({
-  win: win, music: music, monday: monday,  F: F, img: img, esc: esc, fmt: fmt, sheet: sheet, hide: hide, toast: toast, snd: snd, celebrate: celebrate, countCamp: countCamp, stage: stage, save: save, show: show, play: play, RAW: RAW, tents: tents, say: say, foot: foot, redraw: function () { drawAll(); hud(); },
+  win: win, music: music, monday: monday,  F: F, img: img, esc: esc, fmt: fmt, sheet: sheet, hide: hide, toast: toast, snd: snd, talk: function (b, t) { Au.say(b, t); }, hush: function () { Au.hush(); }, voice: function (b) { if (S.set.voice) Au.voice(b); }, paint: function () { G.paint(); drawAll(); }, muted: function () { return S.set.sfx && !S.set.loud && !!(N && N.quiet && N.quiet()); }, celebrate: celebrate, countCamp: countCamp, stage: stage, save: save, show: show, play: play, RAW: RAW, tents: tents, say: say, foot: foot, redraw: function () { drawAll(); hud(); },
   get G() { return G; }, get S() { return S; }, get R() { return R; }
 });
 theme(); show('camp');
