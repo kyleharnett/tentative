@@ -30,8 +30,8 @@ function grid() { var got = X.S.badges || {}, n = Object.keys(got).length; retur
 function tell(i) { var b = BADGES[i], g = (X.S.badges || {})[b[0]]; X.toast(b[2] + (g ? '. Earned!' : '.') + (b[5] ? ' Reward: ' + HATS[b[5]].name.toLowerCase() + '.' : '')); }
 
 /* ---------- inviting, and New Year ---------- */
-var HOME = 'https://github.com/Kyleharnett/tentative';
-function invite() { return '⛺ Come camping with me in Tentative, a free puzzle game for Android. Race me, or help me beat Old Grizz.\n' + HOME; }
+var HOME = 'https://kyleharnett.github.io/tentative/';
+function invite() { return '⛺ Come camping with me in Tentative, a free puzzle game. Tap to play:\n' + HOME; }
 function newYear() { var d = X.key().slice(5); return d === '12-31' || d === '01-01'; }
 function gift() { if (!newYear() || !X.F.me()) return; var k = X.key(), y = +k.slice(0, 4) + (k.slice(5) === '12-31' ? 1 : 0); if (X.S.feat.ny === y) return; X.S.feat.ny = y; X.S.mallow += 20; X.save(); X.toast('Happy New Year! 20 marshmallows for ' + y + '.'); X.snd('win'); }
 

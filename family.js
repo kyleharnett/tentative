@@ -10,17 +10,18 @@ function $(s) { return document.querySelector(s); }
 var BAD = /[\u0000-\u001f<>]/g;
 function clean(t, n) { return String(t === undefined || t === null ? '' : t).replace(BAD, '').trim().slice(0, n); }
 function person(p, then) { // add or edit a player
-  var first = !R().people.length, hat = p && p.who.split('+')[1] ? '+' + p.who.split('+')[1] : '', who = p ? p.who.split('+')[0] : WHO.filter(function (w) { return !R().people.some(function (x) { return x.who.split('+')[0] === w; }); })[0] || 'bear', kid = false;
+  var first = !R().people.length, join = first && !p && !then && !window.TL_QUIET, both = false, hat = p && p.who.split('+')[1] ? '+' + p.who.split('+')[1] : '', who = p ? p.who.split('+')[0] : WHO.filter(function (w) { return !R().people.some(function (x) { return x.who.split('+')[0] === w; }); })[0] || 'bear', kid = false;
   function faces() { return WHO.map(function (w) { return '<button data-a="w ' + w + '" class="' + (w === who ? 'on' : '') + '" aria-label="' + w + '" aria-pressed="' + (w === who) + '">' + face(w) + '</button>'; }).join(''); }
   sheet('<h2>' + (p ? 'Your player' : first ? 'Who’s camping?' : 'New camper') + '</h2>' + (first && !p ? '<p class="soft">Pick an animal and a name. You can add the rest of the family later, each with their own progress.</p>' : '') + '<div class="faces">' + faces() + '</div><label class="field-in">Name<input id="pn" maxlength="14" autocomplete="off" value="' + esc(p ? p.name : '') + '"></label>' +
-    (p ? '' : '<button class="set" role="switch" aria-checked="false" data-a="kid"><span>Little camper<small>No lives to lose. Good for kids learning the rules.</small></span><i class="tog"></i></button>') + '<button class="btn main" data-a="ok">' + (p ? 'Save' : 'Set up camp') + '</button>' + (first || p ? '' : '<button class="btn" data-a="no">Cancel</button>'),
+    (p ? '' : '<button class="set" role="switch" aria-checked="false" data-a="kid"><span>Little camper<small>No lives to lose. Good for kids learning the rules.</small></span><i class="tog"></i></button>') + (join ? '<p class="soft small">Connect to compare scores and race friends and family. Anyone with the game can see this name, animal and scores, so use a nickname. Kids, ask a parent first.</p><button class="btn main" data-a="both">Set up camp and connect</button>' : '') + '<button class="btn' + (join ? '' : ' main') + '" data-a="ok">' + (p ? 'Save' : join ? 'Set up camp, stay offline' : 'Set up camp') + '</button>' + (first || p ? '' : '<button class="btn" data-a="no">Cancel</button>'),
     { w: function (w) { who = w; $('.faces').innerHTML = faces(); }, kid: function (_, b) { kid = !kid; b.setAttribute('aria-checked', kid); }, no: hide,
+      both: function () { both = true; this.ok(); both = false; },
       ok: function () {
         var n = clean($('#pn').value, 14); if (!n) { toast('Add a name first.'); return $('#pn').focus(); }
         if (R().people.some(function (x) { return x !== p && x.name.toLowerCase() === n.toLowerCase(); })) return toast('Someone here already uses that name.');
         if (p) { p.name = n; p.who = who + hat; }
         else { p = { id: R().next++, name: n, who: who, s: first ? X.S : X.fresh() }; if (kid) p.s.set.nolives = true; R().people.push(p); R().cur = p.id; X.use(p.s); }
-        X.save(); hide(); if (then) then(); else X.show(first ? 'camp' : 'family');
+        X.save(); hide(); if (then) then(); else X.show(first ? 'camp' : 'family'); if (join) { if (both) X.connect(); else { X.S.circle = 2; X.save(); } }
       } }, null, first ? function () { toast('Add a name to start.'); } : hide);
 }
 function pick(id) {
@@ -68,7 +69,7 @@ function valid(id) {
 function total(g) { return g.time + (g.race ? 0 : g.miss * 15 + g.used * 30); } // races already add their penalties to the clock
 function dareText(g) {
   var m = me(), t = total(g), re = g.race && g.race.o;
-  return (re ? m.name + (t < re.t ? ' beat ' + re.name + ': ' : ' answered ' + re.name + ': ') : '⛺ ' + m.name + ' dares you: ') + g.p.title + ', ' + X.size(g.p) + ' in ' + fmt(t) + '.' + (re ? '' : ' Can you beat it?') + '\nCopy this message, then in Tentative tap Family and “Got a challenge?” No game yet? ' + X.home() + '\n' + encode([g.id, m.name, m.who, t, g.sp.map(function (x) { return Math.round(x * t / Math.max(1, g.time)); })].concat(re ? [[re.name, re.t]] : []));
+  return (re ? m.name + (t < re.t ? ' beat ' + re.name + ': ' : ' answered ' + re.name + ': ') : '⛺ ' + m.name + ' dares you: ') + g.p.title + ', ' + X.size(g.p) + ' in ' + fmt(t) + '.' + (re ? '' : ' Can you beat it?') + '\nTap to play:\n' + X.home() + '#' + encode([g.id, m.name, m.who, t, g.sp.map(function (x) { return Math.round(x * t / Math.max(1, g.time)); })].concat(re ? [[re.name, re.t]] : []));
 }
 function dare() {
   var all = Object.keys(X.S.last || {}).map(function (k) { return X.S.last[k]; }).sort(function (a, b) { return b.at - a.at; });

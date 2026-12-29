@@ -1,1 +1,1 @@
-var GAME = { number: 11, name: "3.4", notes: "Connect with everyone in one tap and see how you compare on the Camp screen. Make your own boards and send them. A weekly goal for the whole group. Share your camp story. The game now runs on iPhones and computers too. Optional notifications for challenges." };
+var GAME = { number: 12, name: "3.5", notes: "Connect with friends and family in one tap, and see their scores right on the Family screen. Invites and challenges are now links. Just tap one to join. Get a notification the moment someone invites you." };
