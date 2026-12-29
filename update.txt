@@ -1,5 +1,5 @@
-number=12
-version=3.5
+number=13
+version=3.6
 needs=2
-sha256=d477a886dee683d3a9f18603f99c8fdb1da3fe6d399cc9da448d552e0f11e61c
-notes=Connect with friends and family in one tap, and see their scores right on the Family screen. Invites and challenges are now links. Just tap one to join. Get a notification the moment someone invites you.
+sha256=a78c85a65ca0b164dea5e6db9fc2c575e3de080139f9eb71737086fba16c9c98
+notes=Joining a group now connects you to everything in one tap. That covers scores, challenges, races and notifications. The same goes for anyone you add in Family.
