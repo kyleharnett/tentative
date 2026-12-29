@@ -2,7 +2,7 @@
 
 A lantern-lit cave adventure for Android 7.0 and up. It plays offline, with no ads or purchases.
 
-**[Download Lanternfall](https://github.com/Kyleharnett/tentative/raw/lanternfall/Lanternfall.apk)** (version 0.10)
+**[Download Lanternfall](https://github.com/Kyleharnett/tentative/raw/lanternfall/Lanternfall.apk)** (version 0.10.1)
 
 1. Tap the link above on your phone and wait for the download.
 2. Open `Lanternfall.apk`. If Android asks, allow your browser to install apps.
