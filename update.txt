@@ -1,5 +1,5 @@
-number=13
-version=3.6
+number=14
+version=3.7
 needs=2
-sha256=a78c85a65ca0b164dea5e6db9fc2c575e3de080139f9eb71737086fba16c9c98
-notes=Joining a group now connects you to everything in one tap. That covers scores, challenges, races and notifications. The same goes for anyone you add in Family.
+sha256=de999bbd11254299fd1a075a371e8d0cc0efe5156d6b208ab54a3cac57e37e2b
+notes=25 bosses to beat, each with their own voice, tricks and terrible jokes. Pack is now the Store, where your marshmallows buy things: new tents, hats, frames, marks and more. Joining races is far sturdier. You stay in even if your phone locks or you switch apps. Auto-fill is off for everyone. You can turn it on for solo boards in Settings.
