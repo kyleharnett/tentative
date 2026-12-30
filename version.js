@@ -1,1 +1,1 @@
-var GAME = { number: 17, name: "3.9.1", notes: "Smaller fog that lifts between banks and stays out of the middle. Tap a cloud to blow it away." };
+var GAME = { number: 18, name: "4.0", notes: "New players get a proper tutorial: two guided boards and a tour of camp. Finish a daily and go straight to the last one you missed. Share the game without sending an invite. The background notification is off unless you want instant alerts. Sound plays whenever your media volume is up." };

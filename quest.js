@@ -13,7 +13,7 @@ var cutBoss = null;
 function scene(beats, then, boss) {
   cutBoss = boss || null;
   var i = -1, me = X.F.me() || { name: 'Camper', who: 'bear' }, ready = 0; cutEnd = finish; cut.hidden = false;
-  cut.innerHTML = '<div class="reel"></div><i class="lb"></i><i class="lb low"></i><div class="cast me">' + critter(me.who) + '</div><div class="cast foe">' + (boss ? X.img('boss_' + boss.k) : '') + '</div><div class="cast thing"></div><div class="line" aria-live="polite"></div><button class="cutskip">Skip</button>' + (boss && X.muted() ? '<button class="cutsound">Your phone is on silent. Turn on sound</button>' : ''); if (boss) X.voice(boss.k);
+  cut.innerHTML = '<div class="reel"></div><i class="lb"></i><i class="lb low"></i><div class="cast me">' + critter(me.who) + '</div><div class="cast foe">' + (boss ? X.img('boss_' + boss.k) : '') + '</div><div class="cast thing"></div><div class="line" aria-live="polite"></div><button class="cutskip">Skip</button>'; if (boss) X.voice(boss.k);
   function next() {
     if (Date.now() < ready) return; ready = Date.now() + 260; var b = beats[++i]; if (!b) return finish();
     var reel = cut.querySelector('.reel'), bg = b.bg && 'camp_' + b.bg + (b.stage === undefined ? X.stage() : b.stage);
@@ -24,7 +24,7 @@ function scene(beats, then, boss) {
     X.hush(); if (b.by === 'boss' && boss) X.talk(boss.k, b.say); X.snd(b.fx === 'boom' || b.fx === 'shake' || b.fx === 'dark' ? 'boom' : b.fx === 'win' ? 'win' : 'x');
   }
   function finish() { if (!cutEnd) return; X.hush(); cutEnd = null; cut.hidden = true; cut.innerHTML = ''; cutBoss = null; if (then) then(); X.music(); }
-  cut.onclick = function (e) { if (e.target.closest('.cutsound')) { X.S.set.loud = true; X.save(); e.target.remove(); X.music(); if (boss && beats[i] && beats[i].by === 'boss') X.talk(boss.k, beats[i].say); return; } if (e.target.closest('.cutskip')) finish(); else next(); };
+  cut.onclick = function (e) { if (e.target.closest('.cutskip')) finish(); else next(); };
   next(); X.music();
 }
 /* the camp grew: fade from how it was to how it is */

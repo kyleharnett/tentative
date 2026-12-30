@@ -107,7 +107,9 @@ function make(bd, P, look) {
       x.restore(); trace(g, 0); x.lineWidth = 1; x.strokeStyle = shade(c, .62); x.stroke();
     }
   };
-  V.paint(); live.push(V); return V;
+  V.paint(); live.push(V); var was = bd.clientWidth; // the board shrinks when the text under it grows
+  if (root.ResizeObserver) { var ro = new ResizeObserver(function () { if (!document.contains(bd)) return ro.disconnect(); if (bd.clientWidth !== was) { was = bd.clientWidth; V.paint(); } }); ro.observe(bd); }
+  return V;
 }
 
 /* Tap, drag, mouse, keyboard and screen reader input. A = {n, cells, get, on, start, mark, end, tap, flip?, toggle?, step?, pitch?} */

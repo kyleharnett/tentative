@@ -9,10 +9,10 @@ var REVIVE = 5, HINTCOST = 3;
 /* ---------- saved data ---------- */
 function fresh() {
   return {
-    seen: false, trail: {}, daily: {}, season: {}, best: {}, games: {}, last: {}, boss: {}, weekly: {}, feat: {}, badges: {}, groups: [], pid: '', inbox: [], circle: 0, hide: {}, mine: [], bell: 0, sk: '', invites: [], train: {}, trainAt: {}, blitz: 0, burst: 0, fuse: 0, dash: 0, hike: 0, skip: 1, hints: 5, mallow: 10,
+    seen: false, trail: {}, daily: {}, season: {}, best: {}, games: {}, last: {}, boss: {}, weekly: {}, feat: {}, badges: {}, groups: [], pid: '', inbox: [], circle: 0, hide: {}, mine: [], bell: 0, live: 0, sk: '', invites: [], train: {}, trainAt: {}, tut: 0, blitz: 0, burst: 0, fuse: 0, dash: 0, hike: 0, skip: 1, hints: 5, mallow: 10,
     own: { tent: ['ridge'], pal: ['meadow'], fx: ['fireflies'], hat: ['none'], mark: ['x'], frame: ['timber'] }, use: { tent: 'ridge', pal: 'meadow', fx: 'fireflies', hat: 'none', mark: 'x', frame: 'timber' },
     st: { solved: 0, flawless: 0, streak: 0, longest: 0, last: '' }, week: { k: '', n: 0 }, wild: { E: 0, N: 0, H: 0, U: 0 }, made: {},
-    set: { manual: 2, voice: true, loud: false, auto: false, clash: true, timer: true, contrast: false, theme: 'auto', sfx: true, tunes: true, buzz: 2, nolives: false, expert: false, tapx: false }
+    set: { manual: 2, voice: true, auto: false, clash: true, timer: true, contrast: false, theme: 'auto', sfx: true, tunes: true, buzz: 2, nolives: false, expert: false, tapx: false }
   };
 }
 function fill(o) {
@@ -103,30 +103,12 @@ function leap(d) {
   sheet('<div class="center"><h2>Drawing a new map</h2></div><button class="btn" data-a="x">Cancel</button>', { x: function () { sheetClose(); } }, function () { waiting = null; });
   Gen.numbered(d, 3e6 + Math.floor(Math.random() * 1e6), function (raw) { if (waiting !== id) return; waiting = null; hide(); RAW[id] = raw; play(id, { kind: 'leap', title: 'Skip to level ' + LEAPS.filter(function (l) { return l[0] === d; })[0][1], d: d }); });
 }
-/* First lesson: five guided steps, then the rest of the board on your own */
-var LESSON = 'Eaaabbacccbaccdbaceeeaaeee';
-function lesson(then) { RAW['x:lesson'] = LESSON; play('x:lesson', { kind: 'lesson', title: 'First camp', step: 0, then: then }); }
-function skipLesson() { var t = G.race.then; S.seen = true; save(); endCoach(); if (t) t(); else show('camp'); }
-function endCoach() { $('.board').classList.remove('hinting'); G.cells.forEach(function (e) { e.classList.remove('src', 'aim', 'good'); }); }
-function coach() { // sets G.race.aim (squares that still need doing) and moves on once they are done
-  var r = G.race, P = G.P, n = G.n, t = 13, row = P.units[2], col = P.units[n + 3], near = P.peers[t].filter(function (c) { return Math.abs((c / n | 0) - 2) < 2 && Math.abs(c % n - 3) < 2; }), b = 4;
-  var steps = [
-    { on: [t], src: [t], v: 2, text: 'Every coloured patch gets one tent. This patch is a single square, so its tent must go there. <b>Double tap it.</b>' },
-    { on: row.filter(function (c) { return c !== t; }), src: row, v: 1, text: 'Each row gets one tent, and this row has it. <b>Drag along the row</b> to cross off the other squares.' },
-    { on: col.filter(function (c) { return c !== t; }), src: col, v: 1, text: 'Columns work the same way. <b>Drag down the column</b> to cross off the rest.' },
-    { on: near, src: near.concat(t), v: 1, text: 'Tents never touch, not even at the corners. <b>Tap the squares</b> around the tent that are still open.' },
-    { on: [b], src: P.units[2 * n + P.reg[b]], v: 2, text: 'Look at this patch now. Only one square is still open. <b>Double tap it.</b>' }
-  ];
-  while (r.step < 5 && steps[r.step].on.every(function (c) { return G.b[c] === steps[r.step].v; })) r.step++;
-  if (r.step >= 5) { if (r.aim) { r.aim = null; endCoach(); say('Your turn. Cross off what that tent rules out, then find the next one.'); foot(); } return; }
-  var s = steps[r.step]; r.aim = s.on; r.v = s.v; r.text = s.text; $('.board').classList.add('hinting');
-  G.cells.forEach(function (e, c) { e.classList.toggle('src', s.src.indexOf(c) >= 0); e.classList.toggle('aim', s.on.indexOf(c) >= 0 && G.b[c] !== s.v); e.classList.add('good'); }); foot();
-}
+function lesson(then) { Tut.start(then); }
 function gated(c) { if (G.race && G.race.q && Q.block(c)) return true; if (G.race && G.race.kind === 'train') { if (G.race.aim && G.race.aim.indexOf(c) >= 0) return false; if (G.race.aim) Tr.nope(c); return true; } return G.race && G.race.aim && G.race.aim.indexOf(c) < 0; }
 
 /* ---------- sound and touch ---------- */
 var lastTick = 0, Au = Sound({
-  on: function () { return S.set.sfx; }, tunes: function () { return S.set.tunes; }, quiet: function () { return !S.set.loud && !!(N && N.quiet && N.quiet()); }, voice: function () { return S.set.voice; },
+  on: function () { return S.set.sfx; }, tunes: function () { return S.set.tunes; }, quiet: function () { return false; }, voice: function () { return S.set.voice; },
   want: function () { var b = G && G.race && G.race.b; if (Q && Q.cut) b = Q.cutBoss || b; return b ? { song: b.song || 'm_' + b.k, vol: .42, rate: b.pace } : { song: 'm_camp', vol: G ? .2 : .34, place: G ? null : isNight() ? 'a_night' : 'a_day' }; }
 });
 function music() { Au.tune(); }
@@ -164,13 +146,14 @@ function show(v) {
   nav.innerHTML = TABS.map(function (t) { return '<button data-a="tab ' + t[0] + '"' + (v === t[0] || (v === 'pack' && t[0] === 'shop') ? ' aria-current="page"' : '') + '>' + (NAVIMG[t[0]] ? img(NAVIMG[t[0]]) : critter(F.me() ? F.me().who : 'bear') + (On && On.count() ? '<i class="dot" aria-label="new"></i>' : '')) + t[1] + '</button>'; }).join('');
   bind(nav, { tab: function (t) { calMonth = null; show(t); } });
   app.innerHTML = screens[v](); app.scrollTop = 0; bind(app, acts);
+  if (v === 'camp' && !S.seen) setTimeout(function () { Tut.hello(); }, 500);
   if (v === 'shop') Sh.mount(); if (v === 'camp') { var pic = $('.scene'), go = function () { if ($('.alive')) Live.camp($('.alive'), pic, isNight(), Ex.newYear()); }; if (pic.complete) go(); else pic.onload = go; var st = stage(), was = R.fam.shown; if (was === undefined || was > st) R.fam.shown = st; else if (was < st) { R.fam.shown = st; save(); setTimeout(function () { if (view === 'camp' && !G && veil.hidden && !Q.cut) Q.reveal(was, st); }, 500); } } else Live.stop();
   music(); Ex.check(); if (v === 'camp') Ex.gift(); if (v === 'family') On.sync(); if (v === 'camp') setTimeout(On.welcome, 900);
   if (v === 'trail') { var n = $('.now'); n && n.scrollIntoView({ block: 'center' }); }
 }
 function re() { var y = app.scrollTop; app.innerHTML = screens[view](); app.scrollTop = y; if (view === 'shop') Sh.mount(); }
 var acts = {
-  play: function (id) { play(id); }, train: function (i) { Tr.start(i); }, lesson: function () { lesson(); }, settings: function () { settings(); }, tab: function (t) { show(t); }, guide: function () { guide(); }, how: function () { how(); }, wild: wild, boss: function (i) { Q.meet(+i); }, weekly: function () { Q.weekly(); }, shopcat: function (c) { Sh.cat(c); }, pick: function (v) { Sh.pick(v); }, buy: function () { Sh.buy(); }, group: function (id) { On.open(id); }, newgroup: function () { On.create(); }, circle: function () { On.connect(); }, invited: function (i) { On.offer(+i); }, race: function () { On.race(); }, maker: function () { Mo.maker(); }, story: function () { Mo.story(); }, bell: function () { On.bell(); }, joingroup: function () { On.join(); }, ginvite: function () { On.invite(); }, gleave: function () { On.leave(); }, gplay: function () { On.together(); }, gwho: function (id) { On.poke(id); }, gcamp: function () { On.build(); re(); }, gtab: function (t) { On.setTab(t); re(); }, inbox: function (i) { On.inbox(+i); }, invite: function () { send(Ex.invite()); }, badge: function (i) { Ex.tell(+i); }, mode: function (k) { Q.mode(k); }, soft: function (v) { Q.soft(v); var y = app.scrollTop; app.innerHTML = screens.quest(); app.scrollTop = y; }, leap: skipAhead, lesson: function () { lesson(); },
+  play: function (id) { play(id); }, train: function (i) { Tr.start(i); }, lesson: function () { lesson(); }, settings: function () { settings(); }, tab: function (t) { show(t); }, guide: function () { guide(); }, how: function () { how(); }, wild: wild, boss: function (i) { Q.meet(+i); }, weekly: function () { Q.weekly(); }, shopcat: function (c) { Sh.cat(c); }, pick: function (v) { Sh.pick(v); }, buy: function () { Sh.buy(); }, group: function (id) { On.open(id); }, newgroup: function () { On.create(); }, circle: function () { On.connect(); }, invited: function (i) { On.offer(+i); }, race: function () { On.race(); }, maker: function () { Mo.maker(); }, story: function () { Mo.story(); }, bell: function () { On.bell(); }, live: function () { On.live(); }, tellgame: tellGame, newapp: function () { On.newApp(); }, joingroup: function () { On.join(); }, ginvite: function () { On.invite(); }, gleave: function () { On.leave(); }, gplay: function () { On.together(); }, gwho: function (id) { On.poke(id); }, gcamp: function () { On.build(); re(); }, gtab: function (t) { On.setTab(t); re(); }, inbox: function (i) { On.inbox(+i); }, invite: function () { send(Ex.invite()); }, badge: function (i) { Ex.tell(+i); }, mode: function (k) { Q.mode(k); }, soft: function (v) { Q.soft(v); var y = app.scrollTop; app.innerHTML = screens.quest(); app.scrollTop = y; }, leap: skipAhead, lesson: function () { lesson(); },
   month: function (d) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +d, 1); var y = app.scrollTop; app.innerHTML = screens.daily(); app.scrollTop = y; },
   hints: function () { buyHint(); re(); },
   who: function (id) { F.pick(+id); }, add: function () { F.person(); }, me: function () { F.person(F.me()); }, duel: function () { F.duelSetup(); }, wifi: function () { F.wifi(); }, dare: function () { F.dare(); }, open: function () { F.openCode(); }, note: function () { F.note(); }, unshare: function () { F.unshare(); }
@@ -193,7 +176,7 @@ var screens = {
       tile('play d:' + t, done ? tent(S.use.tent) : img('p_cal'), done ? 'Done in ' + fmt(done.t) : 'Today’s daily', size(dp) + (streak() ? ', ' + streak() + '-day streak' : '')) + tile('tab family', img('p_duel'), 'Race someone', 'Here, on Wi-Fi or by text') +
       tile('wild', img('p_post'), 'Backcountry', 'Endless new boards') + tile('tab season', tent(ev.e.tent), ev.e.name, sd + ' of 12, ' + ev.days + ' days left') + '</div>' +
       '<div class="item flat"><span class="sp"><h3>This week’s trek</h3><span class="soft small">' + (w.n >= 10 ? 'Finished. A new trek starts Monday.' : 'Clear 10 boards by Sunday for 2 hints and 5 marshmallows') + '</span><div class="bar"><i style="width:' + Math.min(100, w.n * 10) + '%"></i></div></span><b>' + Math.min(w.n, 10) + '/10</b></div>' +
-      '<div class="btns"><button class="btn" data-a="how">How to play</button><button class="btn" data-a="tab train">Training</button></div></div>';
+      '<div class="btns"><button class="btn" data-a="how">How to play</button><button class="btn" data-a="tab train">Training</button></div><button class="btn" data-a="tellgame">' + IC.share + 'Share the game</button></div>';
   },
   group: function () { return On.page(top); },
   quest: function () { return Q.page(top('Adventures')); },
@@ -231,7 +214,7 @@ var screens = {
   daily: function () {
     var t = today(); if (!calMonth) { calMonth = day(t); calMonth.setDate(1); }
     var y = calMonth.getFullYear(), m = calMonth.getMonth(), first = (calMonth.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), i, c = badge(y, m), goal = 20;
-    var h = '<div class="wrap">' + top('Daily') + '<button class="go" data-a="play d:' + t + '"><span>' + (S.daily[t] ? 'Replay today' : 'Play today') + '<small>' + size(puzzle('d:' + t)) + (S.daily[t] ? ', solved in ' + fmt(S.daily[t].t) : '') + '</small></span></button>' +
+    var h = '<div class="wrap">' + top('Daily') + '<button class="go" data-a="play d:' + t + '"><span>' + (S.daily[t] ? 'Replay today' : 'Play today') + '<small>' + size(puzzle('d:' + t)) + (S.daily[t] ? ', solved in ' + fmt(S.daily[t].t) : '') + '</small></span></button>' + (missedDay() && missedDay() !== t ? '<button class="btn" data-a="play d:' + missedDay() + '">Catch up: ' + nice(missedDay()) + '</button>' : '') +
       '<div class="row"><button class="icon" data-a="month -1" aria-label="Previous month"' + (y === 2026 && m === 0 ? ' disabled' : '') + '>' + IC.back + '</button><h3 class="sp" style="text-align:center">' + MONTHS[m] + ' ' + y + '</h3><button class="icon" data-a="month 1" aria-label="Next month"' + (key(new Date(y, m + 1, 1)) > t ? ' disabled' : '') + '>' + IC.next + '</button></div><div class="cal">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (x) { return '<b>' + x + '</b>'; }).join('');
     for (i = 0; i < first; i++) h += '<span></span>';
     for (i = 1; i <= n; i++) { var k = key(new Date(y, m, i)), d = S.daily[k]; h += '<button class="day' + (k === t ? ' today' : '') + '" data-a="play d:' + k + '"' + (k > t || k < FIRST ? ' disabled' : '') + ' aria-label="' + nice(k) + (d ? ', solved' : '') + '">' + (d ? tent(S.use.tent) : i) + '</button>'; }
@@ -262,15 +245,15 @@ function track(ev) {
 function own(kind, k) { if (S.own[kind].indexOf(k) < 0) S.own[kind].push(k); }
 
 /* ---------- settings and help ---------- */
-var SETS = [['auto', 'Auto-fill ✕ (solo only)', 'Rules out squares for you when you pitch a tent. Never works in the daily, races, challenges or boss fights.'], ['clash', 'Show clashes', 'Flashes the tent that broke a rule and fades finished patches'], ['tapx', 'Tap a ✕ to pitch', 'When off, tapping a ✕ clears it and a double tap pitches'], ['expert', 'Expert mode', 'Nothing is checked until every tent is up, and there are no hints. Worth 2 extra marshmallows. Starts with your next board.'], ['nolives', 'No lives', 'Tents can go anywhere and only broken rules turn red. Starts with your next board.'], ['timer', 'Show the clock'], ['contrast', 'High contrast patches', 'Stronger colours plus a pattern on every patch'], ['sfx', 'Sounds'], ['tunes', 'Music and camp sounds'], ['voice', 'Boss voices', 'They talk. They tease.'], ['loud', 'Play sound on silent', 'Keeps the game’s sound on when your phone is on silent or vibrate']];
+var SETS = [['auto', 'Auto-fill ✕ (solo only)', 'Rules out squares for you when you pitch a tent. Never works in the daily, races, challenges or boss fights.'], ['clash', 'Show clashes', 'Flashes the tent that broke a rule and fades finished patches'], ['tapx', 'Tap a ✕ to pitch', 'When off, tapping a ✕ clears it and a double tap pitches'], ['expert', 'Expert mode', 'Nothing is checked until every tent is up, and there are no hints. Worth 2 extra marshmallows. Starts with your next board.'], ['nolives', 'No lives', 'Tents can go anywhere and only broken rules turn red. Starts with your next board.'], ['timer', 'Show the clock'], ['contrast', 'High contrast patches', 'Stronger colours plus a pattern on every patch'], ['sfx', 'Sounds'], ['tunes', 'Music and camp sounds'], ['voice', 'Boss voices', 'They talk. They tease.']];
 function settings() {
   function draw() {
     sheet('<div class="row"><h2 class="sp">Settings</h2><button class="btn" data-a="x">Done</button></div><div class="seg" role="group" aria-label="Theme">' + [['auto', 'Match phone'], ['day', 'Day'], ['night', 'Night']].map(function (t) { return '<button data-a="theme ' + t[0] + '" class="' + (S.set.theme === t[0] ? 'on' : '') + '" aria-pressed="' + (S.set.theme === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       SETS.map(function (s) { return '<button class="set" role="switch" aria-checked="' + !!S.set[s[0]] + '" data-a="t ' + s[0] + '"><span>' + s[1] + (s[2] ? '<small>' + s[2] + '</small>' : '') + '</span><i class="tog"></i></button>'; }).join('') +
       '<div class="set"><span>Vibration</span></div><div class="seg" role="group" aria-label="Vibration">' + ['Off', 'Light', 'Medium', 'Strong'].map(function (t, i) { var on = S.set.buzz === i; return '<button data-a="hap ' + i + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + t + '</button>'; }).join('') + '</div>' +
       (!N ? '' : '<button class="item" data-a="up"><span class="sp"><h3>Updates</h3><span class="soft small">' + Ex.line() + '</span></span>' + IC.next + '</button><button class="item" data-a="move"><span class="sp"><h3>Move to a new phone</h3><span class="soft small">Copy every player and their progress over Wi-Fi</span></span>' + IC.next + '</button>') +
-      '<div class="btns"><button class="btn" data-a="how">How to play</button><button class="btn" data-a="guide">Field guide</button></div>',
-      { up: function () { hide(); Ex.updates(); }, move: function () { if (G) return toast('Leave this board first.'); hide(); F.move(); }, hap: function (v) { S.set.buzz = +v; re(); snd('tent'); }, x: function () { done(); }, theme: function (t) { S.set.theme = t; theme(); re(); }, t: function (k, b) { S.set[k] = !S.set[k]; b.setAttribute('aria-checked', S.set[k]); save(); if (S.set[k] && (k === 'expert' || k === 'nolives')) { S.set[k === 'expert' ? 'nolives' : 'expert'] = false; re(); } if (k === 'tunes' || k === 'loud') music(); if (k === 'voice' && !S.set.voice) Au.hush(); if (k === 'sfx') snd('tent'); }, how: function () { how(done0); }, guide: function () { guide(); } }, done0);
+      '<div class="btns"><button class="btn" data-a="how">How to play</button><button class="btn" data-a="guide">Field guide</button></div><button class="btn" data-a="tellgame">' + IC.share + 'Share the game</button>',
+      { tellgame: tellGame, up: function () { hide(); Ex.updates(); }, move: function () { if (G) return toast('Leave this board first.'); hide(); F.move(); }, hap: function (v) { S.set.buzz = +v; re(); snd('tent'); }, x: function () { done(); }, theme: function (t) { S.set.theme = t; theme(); re(); }, t: function (k, b) { S.set[k] = !S.set[k]; b.setAttribute('aria-checked', S.set[k]); save(); if (S.set[k] && (k === 'expert' || k === 'nolives')) { S.set[k === 'expert' ? 'nolives' : 'expert'] = false; re(); } if (k === 'tunes') music(); if (k === 'voice' && !S.set.voice) Au.hush(); if (k === 'sfx') snd('tent'); }, how: function () { how(done0); }, guide: function () { guide(); } }, done0);
   }
   function re() { save(); var y = sheetEl.scrollTop; draw(); sheetEl.scrollTop = y; }
   function done0() { if (G) { G.paint(); drawAll(); hud(); } else { var y = app.scrollTop; show(view); app.scrollTop = y; } }
@@ -285,7 +268,7 @@ function mini(n, map, marks) { // tiny rule diagrams
 }
 function how(then) {
   sheet('<h2>Everyone wants their own space</h2><div class="rule">' + mini(4, '0011201122332233', '.T.....TT.....T.') + '<p>Pitch <b>one tent in every coloured patch</b> of ground.</p></div><div class="rule">' + mini(3, '000000000', 'Txxx..x..') + '<p>Each <b>row and column</b> gets exactly one tent.</p></div><div class="rule">' + mini(3, '222222222', 'xxxxTxxxx') + '<p>Tents <b>never touch</b>, not even at a corner.</p></div>' +
-    '<p><b>Tap</b> a square to rule it out with a ✕. <b>Drag</b> to mark several. <b>Double tap</b> to pitch a tent. A tent in the wrong spot costs one of your three lanterns. A ✕ never does.</p><button class="btn main" data-a="x">Got it</button>' + (G ? '' : '<button class="btn" data-a="try">Try the lesson</button>'),
+    '<p><b>Tap</b> a square to rule it out with a ✕. <b>Drag</b> to mark several. <b>Double tap</b> to pitch a tent. A tent in the wrong spot costs one of your three lanterns. A ✕ never does.</p><button class="btn main" data-a="x">Got it</button>' + (G ? '' : '<button class="btn" data-a="try">Play the tutorial</button>'),
     { x: function () { sheetClose(); }, try: function () { hide(); lesson(); } }, function () { S.seen = true; save(); if (typeof then === 'function') then(); });
 }
 var TECH = [['One square left', 'If a row, column or patch has a single open square, the tent goes there.'], ['Start small', 'A one-square patch is a free tent. A two-square patch rules out every square that touches both.'], ['Clear around a tent', 'Cross off its row, its column, its patch and all eight neighbours.'], ['Patch owns a line', 'If a patch’s open squares all sit in one row or column, that line belongs to it. Cross off the rest of the line.'], ['Line owns a patch', 'If a row or column only has openings in one patch, that patch’s tent is on the line. Cross off the rest of the patch.'], ['Two by two', 'Any 2×2 block holds one tent at most. A patch that fits inside one also rules out squares touching all of it.'], ['The squeeze', 'If a tent on a square would leave some patch with no room at all, cross that square off.'], ['Patches sharing lines', 'Two patches that fit entirely in two rows use up both rows. Cross off everyone else there. It works for three in three as well.'], ['Lines sharing patches', 'Two rows that only touch two patches must hold both of their tents. Cross those patches off everywhere else.'], ['What if', 'Down to two squares? Imagine a tent on one and follow it for a step or two. If something breaks, it’s the other.']];
@@ -312,7 +295,7 @@ function play(id, race) { // race: {kind:'dare', o:challenge} or {kind:'wifi'}
   if (sv) { G.b = sv.b.split('').map(Number); G.lives = sv.l; G.time = sv.t; G.miss = sv.m; G.used = sv.h; G.free = sv.f; G.x = !!sv.x; G.sp = sv.sp || []; }
   nav.hidden = true; document.body.className = 'playing';
   app.innerHTML = '<div class="game"><div class="row"><button class="icon" data-a="exit" aria-label="Back">' + IC.back + '</button><div class="head sp"><b>' + p.title + '</b><span class="soft small">' + size(p) + '</span></div><button class="icon" data-a="settings" aria-label="Settings">' + IC.gear + '</button></div><div class="hud"><div class="lights"></div><div class="clock"></div></div><div class="field"></div><div class="stage"><div class="board" role="grid" aria-label="Board"></div></div><div class="foot"></div></div>';
-  bind(app, { exit: quit, settings: settings, undo: undo, clear: clear, mode: function () { G.mode = G.mode === 'x' ? 'tent' : 'x'; foot(); }, hint: hint, more: tellMe, skip: skipLesson, tnext: function () { Tr.next(); }, thelp: function () { Tr.help(); }, ok: endHint, doit: applyHint });
+  bind(app, { exit: quit, settings: settings, undo: undo, clear: clear, mode: function () { G.mode = G.mode === 'x' ? 'tent' : 'x'; foot(); }, hint: hint, more: tellMe, skip: function () { Tut.skip(); }, tutnext: function () { Tut.next(); }, towl: function () { Tut.ask(); }, tnext: function () { Tr.next(); }, thelp: function () { Tr.help(); }, ok: endHint, doit: applyHint });
   var bd = $('.board'); G.view = Board.make(bd, P, look); G.cells = G.view.cells; G.names = G.view.names;
   G.paint = function () { G.view.paint(); G.names = G.view.names; };
   Board.input(bd, {
@@ -321,7 +304,7 @@ function play(id, race) { // race: {kind:'dare', o:challenge} or {kind:'wifi'}
   });
   drawAll(); hud(); foot(); F.strip(); say(race ? { wifi: 'First camp up wins. A mistake freezes you for 4 seconds.', dare: 'Each mistake adds 15 seconds.', leap: 'No hints. One mistake at most.', lesson: '', train: '', blitz: '', burst: 'One minute. Go!', fuse: 'Every tent adds 3 seconds.', dash: 'Three boards, one clock.', hike: '', boss: '' }[race.kind] : G.x ? 'Expert: nothing is checked until all ' + G.n + ' tents are up.' : sv ? '' : G.free ? 'No lives on this board. Broken rules turn red.' : S.st.solved < 3 ? 'Double tap a square to pitch a tent.' : '');
   if (G.lives <= 0) fail();
-  if (race && race.kind === 'lesson') coach();
+  if (race && race.kind === 'lesson') Tut.begin();
   if (race && race.q) { Q.begin(); hud(); }
   music();
 }
@@ -348,13 +331,13 @@ var msg = '';
 function say(t) { msg = t; var s = $('.say'); if (s) s.textContent = t; }
 function foot() {
   var f = $('.foot'); if (!f) return; if (G.race && G.race.kind === 'train') { f.innerHTML = G.race.move ? Tr.foot() : ''; return; } if (G.over) { f.innerHTML = ''; return; }
-  if (G.race && G.race.aim) { f.innerHTML = '<div class="tip"><p aria-live="polite">' + G.race.text + '</p><button class="btn" data-a="skip">Skip the lesson</button></div>'; return; }
   if (G.hint && G.hint.step === 1) { f.innerHTML = '<div class="tip"><p>' + G.hint.nudge + '</p><div class="btns"><button class="btn" data-a="ok">I’ve got it</button><button class="btn main" data-a="more">Tell me</button></div></div>'; return; }
   if (G.hint) { f.innerHTML = '<div class="tip"><p>' + G.hint.text + '</p><div class="btns"><button class="btn" data-a="ok">Let me do it</button><button class="btn main" data-a="doit">' + G.hint.act + '</button></div></div>'; return; }
+  if (G.race && G.race.kind === 'lesson') { f.innerHTML = Tut.foot(msg); return; }
   f.innerHTML = '<div class="say" aria-live="polite">' + msg + '</div><div class="tools"><button data-a="undo"' + (G.hist.length && !(G.race && G.race.team) ? '' : ' disabled') + '>' + IC.undo + 'Undo</button><button data-a="clear"' + (G.race && G.race.team ? ' disabled' : '') + '>' + IC.clear + 'Clear</button><button data-a="mode" class="' + (G.mode === 'x' ? '' : 'on') + '" aria-label="Tapping places a ' + (G.mode === 'x' ? 'cross' : 'tent') + '. Switch">' + (G.mode === 'x' ? IC.cross + 'Marking' : tent(S.use.tent) + 'Pitching') + '</button>' + (G.race ? '<button data-a="exit">' + IC.back + 'Leave</button>' : G.x ? '<button disabled>' + IC.lock + 'Expert</button>' : '<button data-a="hint">' + img('who_owl') + 'Hint<em>' + S.hints + '</em></button>') + '</div>';
 }
 function push() { G.hist.push(G.b.join('')); if (G.hist.length > 300) G.hist.shift(); if (G.hist.length === 1) foot(); }
-function keep() { if (G.race && G.race.kind === 'lesson' && !G.over) coach(); if (G.race && G.race.kind === 'train') Tr.check(); if (G.race && G.race.team && !G.over) Q.sync(); if (G.over || G.race) return; S.games[G.id] = { b: G.b.join(''), l: G.lives, t: G.time, m: G.miss, h: G.used, f: G.free, x: G.x, sp: G.sp }; save(); }
+function keep() { if (G.race && G.race.kind === 'lesson' && !G.over) Tut.check(); if (G.race && G.race.kind === 'train') Tr.check(); if (G.race && G.race.team && !G.over) Q.sync(); if (G.over || G.race) return; S.games[G.id] = { b: G.b.join(''), l: G.lives, t: G.time, m: G.miss, h: G.used, f: G.free, x: G.x, sp: G.sp }; save(); }
 function undo() { if (!G.hist.length || G.over || (G.race && G.race.team)) return; G.b = G.hist.pop().split('').map(Number); G.last = null; say(''); drawAll(); hud(); foot(); keep(); snd('x'); }
 function clear() { if (G.over || !G.b.some(Boolean)) return; push(); G.b.fill(0); G.last = null; say('Cleared. Undo brings it back.'); drawAll(); hud(); foot(); keep(); }
 
@@ -391,7 +374,7 @@ function why(c) {
 function wrong(c) {
   var w = why(c), e = G.cells[c], bd = $('.board'); if (!G.race) G.lives--; G.miss++; push(); G.b[c] = 1;
   if (G.race && G.race.kind === 'wifi') { G.cold = Date.now() + 4000; bd.classList.add('iced'); setTimeout(function () { bd.classList.remove('iced'); }, 4000); w.m += ' Frozen for 4 seconds.'; }
-  if (G.race && G.race.q) w.m += Q.mistake();
+  if (G.race && G.race.q) w.m += Q.mistake(); if (G.race && G.race.kind === 'lesson') w.m += Tut.slip();
   if (G.race && G.race.kind === 'leap') { if (G.miss > 1) { var gg = G; setTimeout(function () { if (G === gg) missed(); }, 800); } else w.m += ' One more and the try is over.'; }
   if (G.race && G.race.kind === 'dare') { G.time += 15; w.m += ' 15 seconds added.'; F.strip(); }
   snd('bad'); drawAll(); hud(); say(w.m);
@@ -436,8 +419,8 @@ function find() {
 }
 function hint() {
   if (G.over || G.x) return;
-  if (!S.hints) { return sheet('<h2>No hints left</h2><p class="soft">Trade ' + HINTCOST + ' marshmallows for one. You have ' + S.mallow + '. You also earn hints from square levels, daily streaks, the weekly trek and seasons.</p><div class="btns"><button class="btn" data-a="no">Close</button><button class="btn main" data-a="yes"' + (S.mallow < HINTCOST ? ' disabled' : '') + '>Get a hint</button></div>', { no: hide, yes: function () { buyHint(); hide(); hint(); } }); }
-  S.hints--; G.used++; G.last = null; var h = G.hint = find(); h.step = 1; snd('hoot'); foot();
+  if (!S.hints && !(G.race && G.race.kind === 'lesson')) { return sheet('<h2>No hints left</h2><p class="soft">Trade ' + HINTCOST + ' marshmallows for one. You have ' + S.mallow + '. You also earn hints from square levels, daily streaks, the weekly trek and seasons.</p><div class="btns"><button class="btn" data-a="no">Close</button><button class="btn main" data-a="yes"' + (S.mallow < HINTCOST ? ' disabled' : '') + '>Get a hint</button></div>', { no: hide, yes: function () { buyHint(); hide(); hint(); } }); }
+  if (!(G.race && G.race.kind === 'lesson')) { S.hints--; G.used++; } G.last = null; var h = G.hint = find(); h.step = 1; snd('hoot'); foot();
   if (!h.quiet && h.set) { $('.board').classList.add('hinting'); G.cells.forEach(function (e, c) { e.classList.toggle('src', h.src.indexOf(c) >= 0); }); }
   keep();
 }
@@ -446,16 +429,17 @@ function tellMe() { // second step: the answer, at no extra cost
   G.cells.forEach(function (e, c) { e.classList.toggle('src', h.src.indexOf(c) >= 0); e.classList.toggle('aim', h.aim.indexOf(c) >= 0); e.classList.toggle('good', !!h.good); });
   keep();
 }
-function endHint() { G.hint = null; $('.board').classList.remove('hinting'); G.cells.forEach(function (e) { e.classList.remove('src', 'aim', 'good'); }); say(''); foot(); }
+function endHint() { G.hint = null; $('.board').classList.remove('hinting'); G.cells.forEach(function (e) { e.classList.remove('src', 'aim', 'good'); }); say(''); foot(); if (G.race && G.race.kind === 'lesson') Tut.check(); }
 function applyHint() { var h = G.hint; endHint(); if (h.set === 2) return pitch(h.aim[0]); push(); h.aim.forEach(function (c) { G.b[c] = h.set; }); snd('x'); drawAll(); hud(); foot(); keep(); }
 
 /* ---------- finishing ---------- */
+/* the latest daily before k that isn't solved yet; once those run out, any other missed day */
+function missedDay(k) { var t = today(), from = [k ? shift(k, -1) : shift(t, -1), t], j, d; for (j = 0; j < 2; j++) for (d = from[j]; d >= FIRST; d = shift(d, -1)) if (!S.daily[d] && d <= t) return d; return null; }
 function win() {
   var g = G, id = g.id.split(':'), p = g.p, flaw = !g.miss, got = 1, hints = 0, notes = [], t = today(), first = false, nx = null;
   g.over = true; foot(); say(''); drawAll();
   if (g.race && g.race.kind === 'lesson') {
-    S.seen = true; S.mallow += 3; save(); snd('win'); $('.board').classList.add('won'); celebrate(); var after = g.race.then;
-    return setTimeout(function () { if (G !== g) return; sheet('<div class="center col"><h2>You’ve got it</h2><p class="soft">That’s the whole game. Every board can be solved by thinking it through, and the owl can help if you’re stuck.</p><p class="purse">+3 ' + MALLOW + '</p></div><button class="btn main" data-a="go">Start camping</button>', { go: function () { hide(); if (after) after(); else show('camp'); } }, null, function () { hide(); show('camp'); }); }, 1900);
+    return Tut.won(g);
   }
   if (g.race && g.race.kind === 'leap') {
     var to = LEAPS.filter(function (l) { return l[0] === g.race.d; })[0][1]; S.skip = Math.max(S.skip, to); S.st.solved++; if (!g.miss) S.st.flawless++; countCamp(); save(); snd('win'); $('.board').classList.add('won'); celebrate();
@@ -478,6 +462,7 @@ function win() {
       var d = day(id[1]); if (badge(d.getFullYear(), d.getMonth()) === 20) { notes.push(MONTHS[d.getMonth()] + ' badge earned'); got += 10; }
     }
   }
+  var back = p.kind === 'd' ? missedDay(id[1]) : null; if (back) nx = 'd:' + back;
   if (p.kind === 's') {
     var l = S.season[id[1]] = S.season[id[1]] || [], ev = event(); first = l.indexOf(+id[2]) < 0;
     if (first) { l.push(+id[2]); if (ev.id === id[1]) track(ev).forEach(function (r) { if (r.at === l.length) { r.give(); notes.push(r.name + ' unlocked'); } }); }
@@ -493,7 +478,7 @@ function win() {
     if (G !== g) return;
     var gain = [got ? '+' + got + ' ' + MALLOW : '', hints ? '+' + hints + ' hints' : ''].filter(Boolean).join(' &nbsp; ');
     sheet('<div class="center" style="display:flex;flex-direction:column;gap:10px"><h2>' + (flaw ? 'Not a peg out of place' : 'Camp is set') + '</h2><div class="big">' + fmt(g.time) + '</div><p class="soft">' + p.title + ', ' + size(p) + ', ' + ((g.x ? 'Expert, ' : '') + (g.free && !g.x ? 'no lives' : g.miss ? g.miss + ' mistake' + (g.miss > 1 ? 's' : '') : 'no mistakes')) + (g.used ? ', ' + g.used + ' hint' + (g.used > 1 ? 's' : '') : '') + '</p>' + (notes.length ? '<p><b>' + notes.join('. ') + '.</b></p>' : '') + (gain ? '<p class="purse">' + gain + '</p>' : '') + '</div>' +
-      (nx ? '<button class="btn main" data-a="next">Next board</button>' : '') + '<div class="btns"><button class="btn" data-a="share">' + IC.share + 'Challenge</button><button class="btn" data-a="home">Back to camp</button></div>',
+      (nx ? '<button class="btn main" data-a="next">' + (back ? back === t ? 'Play today’s daily' : 'Play ' + nice(back) + '<small>' + 'You haven’t solved this one' + '</small>' : 'Next board') + '</button>' : '') + '<div class="btns"><button class="btn" data-a="share">' + IC.share + 'Challenge</button><button class="btn" data-a="home">Back to camp</button></div>',
       { next: function () { hide(); play(nx); }, home: function () { hide(); show('camp'); }, share: function () { share(g); } }, null, function () { hide(); show('camp'); });
   }, 1900);
 }
@@ -501,6 +486,7 @@ function send(t) {
   if (N) return N.share(t); if (navigator.share) return navigator.share({ text: t }).catch(function () {});
   if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copied. Paste it in a message.'); }, function () { toast('Couldn’t copy the challenge.'); });
 }
+function tellGame() { send(Ex.invite()); } // just the game: no group, no invite
 function share(g) { send(F.dareText(g)); }
 var fxRun = 0;
 function celebrate() {
@@ -535,6 +521,7 @@ window.onTheme = function () { theme(); if (!G && !F.D && veil.hidden) show(view
 window.onShared = function () { var t = (N && N.shared && N.shared()) || window.LINK; window.LINK = ''; if (t) { if (/CAMP\./.test(t)) On.join(t); else F.openCode(t); } }; // a challenge arrived through Share
 window.onBack = function () { // called by Android's back button; false = leave the app
   if (Q.cut) { Q.cut(); return true; }
+  if (Tut.back()) return true;
   if (!veil.hidden) { sheetBack && sheetBack(); return true; }
   if (G) { if (G.hint) endHint(); else quit(); return true; }
   if (F.D || Mo.E) { Mo.close(); show('family'); return true; }
@@ -542,7 +529,7 @@ window.onBack = function () { // called by Android's back button; false = leave 
   if (view !== 'camp') { show('camp'); return true; }
   return false;
 };
-window.TENTATIVE = { idle: function () { return !G && !F.D && !F.LK && !Mo.E && veil.hidden && !Q.cut; }, get S() { return S; }, get R() { return R; }, get F() { return F; }, stage: stage, get Ex() { return Ex; }, get On() { return On; }, get Mo() { return Mo; }, get Tr() { return Tr; }, get Au() { return Au; }, get Q() { return Q; }, get G() { return G; }, play: play, show: show, puzzle: puzzle, find: find, make: make, event: event, hide: hide };
+window.TENTATIVE = { idle: function () { return !G && !F.D && !F.LK && !Mo.E && veil.hidden && !Q.cut && !Tut.on; }, get S() { return S; }, get R() { return R; }, get F() { return F; }, stage: stage, get Ex() { return Ex; }, get On() { return On; }, get Mo() { return Mo; }, get Tr() { return Tr; }, get Tut() { return Tut; }, get Au() { return Au; }, get Q() { return Q; }, get G() { return G; }, play: play, show: show, puzzle: puzzle, find: find, make: make, event: event, hide: hide };
 var F = Family({
   N: N, sheet: sheet, hide: hide, close: function () { if (sheetClose) sheetClose(); }, toast: toast, bind: bind, esc: esc, fmt: fmt, DNAME: DNAME, img: img, get XSVG() { return cross(); }, RAW: RAW, get R() { return R; }, get S() { return S; }, get G() { return G; }, view: function () { return view; },
   fresh: fresh, use: function (s) { S = s; if (Q) Q.reset(); theme(); music(); if (On) On.sync(); }, save: save, show: show, play: play, puzzle: puzzle, size: size, nextLevel: nextLevel, tents: tents, look: look, snd: snd, celebrate: celebrate, countCamp: countCamp, stage: stage, monday: monday, today: today, home: function () { return Ex.HOME; }, answer: function (f, c) { return On.answer(f, c); }, online: function () { return On.people(); }, groupPage: function () { show('group'); }, connect: function (f, q) { On.connect(f, q); }, send: send, get Q() { return Q; }, adopt: function (o) { R = o; S = fresh(); R.people.forEach(function (p) { p.s = fill(p.s); if (p.id === R.cur) S = p.s; }); R.ver = GAME.number; save(); theme(); show('camp'); },
@@ -552,14 +539,15 @@ function enter() { if (G) leave(); F.D = null; nav.hidden = true; document.body.
 var Mo = More({ esc: esc, fmt: fmt, img: img, sheet: sheet, hide: hide, toast: toast, bind: bind, snd: snd, save: save, show: show, play: play, celebrate: celebrate, send: send, look: look, stage: stage, monday: monday, bosses: function () { return Q.BOSSES.length; }, DNAME: DNAME, F: F, enter: enter, home: function () { return Ex.HOME; }, get S() { return S; } });
 var Sh = Shop({ esc: esc, img: img, sheet: sheet, hide: hide, toast: toast, snd: snd, save: save, celebrate: celebrate, purse: purse, top: top, look: look, puzzle: puzzle, F: F, buyHint: buyHint, HINTCOST: HINTCOST, re: re, get S() { return S; } });
 var Tr = Train({ img: img, sheet: sheet, hide: hide, snd: snd, save: save, show: show, play: play, celebrate: celebrate, find: find, foot: foot, RAW: RAW, redraw: function () { drawAll(); hud(); }, get G() { return G; }, get S() { return S; } });
+var Tut = Tutorial({ img: img, esc: esc, sheet: sheet, hide: hide, snd: snd, save: save, show: show, play: play, celebrate: celebrate, hint: hint, say: say, foot: foot, RAW: RAW, level: nextLevel, name: function () { return F.me() ? F.me().name : ''; }, idle: function () { return TENTATIVE.idle(); }, atCamp: function () { return view === 'camp'; }, redraw: function () { drawAll(); hud(); }, get G() { return G; }, get S() { return S; } });
 var On = Online({
   goalBox: Mo.goalBox, get Q() { return Q; }, N: N, F: F, esc: esc, fmt: fmt, img: img, sheet: sheet, hide: hide, toast: toast, snd: snd, save: save, show: show, size: size, send: send, stage: stage, monday: monday, today: today, home: function () { return Ex.HOME; }, dev: function () { return F.dev(); },
-  idle: function () { return !G && !F.D && !F.LK && !Mo.E && veil.hidden && !Q.cut; }, atCamp: function () { return view === 'camp'; }, view: function () { return view; }, refresh: function () { if (!G && !Mo.E && view === 'camp' && veil.hidden && !F.D && !Q.cut) { var c = $('.cmp'); if (c) c.outerHTML = On.compare() || '<i class="cmp"></i>'; } if (!G && !Mo.E && !F.D && (view === 'family' || view === 'group') && !F.LK && !Q.cut) re(); },
+  idle: function () { return !G && !F.D && !F.LK && !Mo.E && veil.hidden && !Q.cut && !Tut.on; }, atCamp: function () { return view === 'camp'; }, view: function () { return view; }, refresh: function () { if (!G && !Mo.E && view === 'camp' && veil.hidden && !F.D && !Q.cut) { var c = $('.cmp'); if (c) c.outerHTML = On.compare() || '<i class="cmp"></i>'; } if (!G && !Mo.E && !F.D && (view === 'family' || view === 'group') && !F.LK && !Q.cut) re(); },
   get G() { return G; }, get S() { return S; }, get R() { return R; }
 });
-var Ex = Extras({ idle: function () { return view === 'camp' && !G && !F.D && veil.hidden && !Q.cut; }, key: today, N: N, esc: esc, img: img, snd: snd, save: save, toast: toast, sheet: sheet, hide: hide, close: function () { if (sheetClose) sheetClose(); }, F: F, get S() { return S; }, get R() { return R; } });
+var Ex = Extras({ idle: function () { return view === 'camp' && !G && !F.D && veil.hidden && !Q.cut && !Tut.on; }, key: today, N: N, esc: esc, img: img, snd: snd, save: save, toast: toast, sheet: sheet, hide: hide, close: function () { if (sheetClose) sheetClose(); }, F: F, get S() { return S; }, get R() { return R; } });
 var Q = Quest({
-  win: win, music: music, monday: monday, F: F, home: function () { return Ex.HOME; }, send: send, answer: function (f, c) { return On.answer(f, c); }, sendDare: function (t, c) { return On.sendDare(t, c); }, challenge: function (c, w, t) { On.challenge(c, w, t); }, champs: function (k) { return On.champs(k); }, img: img, esc: esc, fmt: fmt, sheet: sheet, hide: hide, toast: toast, snd: snd, talk: function (b, t) { Au.say(b, t); }, hush: function () { Au.hush(); }, voice: function (b) { if (S.set.voice) Au.voice(b); }, paint: function () { G.paint(); drawAll(); }, muted: function () { return S.set.sfx && !S.set.loud && !!(N && N.quiet && N.quiet()); }, celebrate: celebrate, countCamp: countCamp, stage: stage, save: save, show: show, play: play, RAW: RAW, tents: tents, say: say, foot: foot, redraw: function () { drawAll(); hud(); },
+  win: win, music: music, monday: monday, F: F, home: function () { return Ex.HOME; }, send: send, answer: function (f, c) { return On.answer(f, c); }, sendDare: function (t, c) { return On.sendDare(t, c); }, challenge: function (c, w, t) { On.challenge(c, w, t); }, champs: function (k) { return On.champs(k); }, img: img, esc: esc, fmt: fmt, sheet: sheet, hide: hide, toast: toast, snd: snd, talk: function (b, t) { Au.say(b, t); }, hush: function () { Au.hush(); }, voice: function (b) { if (S.set.voice) Au.voice(b); }, paint: function () { G.paint(); drawAll(); }, celebrate: celebrate, countCamp: countCamp, stage: stage, save: save, show: show, play: play, RAW: RAW, tents: tents, say: say, foot: foot, redraw: function () { drawAll(); hud(); },
   get G() { return G; }, get S() { return S; }, get R() { return R; }
 });
 theme(); show('camp');

@@ -105,7 +105,7 @@ function dared(o) {
 
 /* ---------- strip above the board during a race ---------- */
 function strip() {
-  var el = $('.field'), G = X.G; if (!el || !G || (G.race && G.race.q)) return; if (!G.race || !/dare|wifi/.test(G.race.kind)) { el.innerHTML = ''; return; }
+  var el = $('.field'), G = X.G; if (!el || !G || (G.race && (G.race.q || G.race.kind === 'lesson'))) return; if (!G.race || !/dare|wifi/.test(G.race.kind)) { el.innerHTML = ''; return; }
   var mine = X.tents().length, m = me(), ps = [{ who: m.who, name: m.name, c: mine, me: 1 }];
   if (G.race.kind === 'dare') { var o = G.race.o; ps.push({ who: o.who, name: o.name, c: o.sp.length ? o.sp.filter(function (t) { return t <= G.time; }).length : Math.min(G.n, Math.floor(G.time / o.t * G.n)) }); if (G.time >= o.t) ps[1].c = G.n; }
   else if (LK) Object.keys(LK.players).forEach(function (k) { if (+k !== LK.me) ps.push(LK.players[k]); });
