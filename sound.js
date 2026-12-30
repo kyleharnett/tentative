@@ -18,7 +18,7 @@ function hush() { var t = talk; talk = null; if (t && t.s) { try { t.s.stop(); }
 function duck(v) { if (bus.song) bus.song.g.gain.setTargetAtTime(bus.song.vol * v, AC.currentTime, .12); }
 function say(b, text) {
   hush(); if (!o.on() || !o.voice() || o.quiet()) return; var me = talk = {}, h = 7, i; for (i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 1000003;
-  voice(b, function () { if (talk === me) load(b + h, function (d) { if (talk !== me || document.hidden) return; var s = me.s = AC.createBufferSource(), g = AC.createGain(); s.buffer = d; g.gain.value = 1; s.connect(g); g.connect(AC.destination); s.onended = function () { if (talk === me) { talk = null; duck(1); } }; duck(.3); s.start(); }); });
+  voice(b, function () { if (talk === me) load(b + h, function (d) { if (talk !== me || document.hidden) return; var s = me.s = AC.createBufferSource(), g = AC.createGain(); s.buffer = d; g.gain.value = 1; s.connect(g); g.connect(AC.destination); s.onended = function () { if (talk === me) { talk = null; duck(1); } }; duck(.45); s.start(); }); });
 }
 function lane(name, k, vol, rate) { // one looping track per lane, with a crossfade between tracks
   if (now[name] === k) { if (bus[name] && !(name === 'song' && talk)) bus[name].vol = vol, bus[name].g.gain.setTargetAtTime(vol, AC.currentTime, .4); return; } now[name] = k;

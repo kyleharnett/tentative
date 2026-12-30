@@ -16,6 +16,8 @@ var BADGES = [
   ['week', 'Bounty hunter', 'Beat a weekly boss', 'boss_raccoon', function () { return f('week'); }, 'party'],
   ['blitz', 'Quick pegs', 'Clear 10 boards in one Blitz', 'p_duel', function () { return X.S.blitz >= 10; }, 'cap'],
   ['hike', 'Long hauler', 'Clear 6 boards in one Long Hike', 'p_map', function () { return X.S.hike >= 6; }],
+  ['trained', 'Trained guide', 'Learn all ten techniques', 'who_owl', function () { return Object.keys(X.S.train || {}).length >= 10; }],
+  ['clock', 'Beat the clock', 'Play all four timed games', 'p_compass', function () { return ['burst', 'fuse', 'dash', 'blitz'].every(function (k) { return X.S.feat[k]; }); }],
   ['posse', 'Trail legend', 'Beat 12 bosses', 'boss_captain', function () { return Object.keys(X.S.boss || {}).length >= 12; }],
   ['granny', 'Granny’s favourite', 'Beat Granny Grizz', 'boss_granny', function () { return boss('granny'); }],
   ['team', 'Better together', 'Beat a boss as a team', 'boss_moose', function () { return f('team'); }],

@@ -90,6 +90,15 @@ function numbered(d, no, done) {
     b ? done(d + b.s) : setTimeout(slice, 0);
   })();
 }
-const api = { random, maker, numbered };
+/* A board of a given size and difficulty ('6E') that a seed fully decides, for timed challenges. */
+function seeded(z, seed, done) {
+  const m = maker(random((Math.imul(seed, 2654435761) + 91) >>> 0)), n = parseInt(z, 10), d = z.slice(-1);
+  (function slice() {
+    const end = Date.now() + 12; let b = null;
+    while (!b && Date.now() < end) b = m.attempt(n, d);
+    b ? done(d + b.s) : setTimeout(slice, 0);
+  })();
+}
+const api = { random, maker, numbered, seeded };
 if (typeof module !== 'undefined') module.exports = api; else root.Gen = api;
 })(typeof window !== 'undefined' ? window : globalThis);

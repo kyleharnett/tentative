@@ -64,6 +64,7 @@ function valid(id) {
   if (a[0] === 'd') return a.length === 2 && /^\d{4}-\d\d-\d\d$/.test(a[1]) && a[1] >= '2026-01-05';
   if (a[0] === 's') return a.length === 3 && /^\d{4}_(winter|spring|summer|autumn)$/.test(a[1]) && n >= 1 && n <= 12 && n % 1 === 0;
   if (a[0] === 'u') { var b = a[1] || '', z = Math.sqrt(b.length - 1); return a.length === 2 && /^[ENHU][a-g]+$/.test(b) && z % 1 === 0 && z >= 5 && z <= 7 && own(b.slice(1), z); }
+  if (a[0] === 'g') return !!X.Q.gameOf(id);
   return a[0] === 'e' && a.length === 3 && /^[ENHU]$/.test(a[1]) && n >= 1 && n < 1e6 && n % 1 === 0;
 }
 function total(g) { return g.time + (g.race ? 0 : g.miss * 15 + g.used * 30); } // races already add their penalties to the clock
@@ -74,7 +75,7 @@ function dareText(g) {
 function dare() {
   var all = Object.keys(X.S.last || {}).map(function (k) { return X.S.last[k]; }).sort(function (a, b) { return b.at - a.at; });
   if (!all.length) return sheet('<h2>Solve one first</h2><p class="soft">Finish any board, then send it from here. They get the same board and race your time.</p><div class="btns"><button class="btn" data-a="x">Close</button><button class="btn main" data-a="go">Play a board</button></div>', { x: hide, go: function () { hide(); X.play('t:' + X.nextLevel()); } });
-  sheet('<h2>Send a challenge</h2><p class="soft">Pick a board you’ve solved. Mistakes add 15 seconds and hints add 30.</p>' + all.map(function (g, i) { return '<button class="item" data-a="s ' + i + '"><span class="sp"><h3>' + g.p.title + '</h3><span class="soft small">' + X.size(g.p) + '</span></span><b>' + fmt(total(g)) + '</b></button>'; }).join('') + '<button class="btn" data-a="x">Close</button>', { x: hide, s: function (i) { X.send(dareText(all[i])); } });
+  sheet('<h2>Send a challenge</h2><button class="btn main" data-a="clock">Play a timed game</button><p class="soft">Or pick a board you’ve solved. Mistakes add 15 seconds and hints add 30.</p>' + all.map(function (g, i) { return '<button class="item" data-a="s ' + i + '"><span class="sp"><h3>' + g.p.title + '</h3><span class="soft small">' + X.size(g.p) + '</span></span><b>' + fmt(total(g)) + '</b></button>'; }).join('') + '<button class="btn" data-a="x">Close</button>', { x: hide, clock: function () { hide(); X.show('clock'); }, s: function (i) { X.send(dareText(all[i])); } });
 }
 function openCode(text) {
   function go(t) {
@@ -85,17 +86,19 @@ function openCode(text) {
   sheet('<h2>Open a challenge</h2><p class="soft">Copy the message you were sent, then paste it here.</p>' + (N ? '<button class="btn main" data-a="paste">Paste from clipboard</button>' : '') + '<label class="field-in">Or paste it yourself<textarea id="dc" rows="3"></textarea></label><div class="btns"><button class="btn" data-a="x">Close</button><button class="btn" data-a="ok">Open</button></div>',
     { x: hide, paste: function () { go(N.paste()); }, ok: function () { go($('#dc').value); } });
 }
+function settle(id, o, won) { var key = id + '|' + o.name + '|' + o.t; if (!R().fam.duels[key]) { R().fam.duels[key] = 1; record(o.name, o.who, won); } }
 function openDare(code, from) { var o = decode(code); if (!o) return; o.from = from; dared(o); }
 function dareCode(g) { var m = me(), t = total(g), re = g.race && g.race.o; return encode([g.id, m.name, m.who, t, g.sp.map(function (x) { return Math.round(x * t / Math.max(1, g.time)); })].concat(re ? [[re.name, re.t]] : [])); }
 function lastSolved() { return Object.keys(X.S.last || {}).map(function (k) { return X.S.last[k]; }).sort(function (a, b) { return b.at - a.at; }); }
 function versus(a, b) { return '<div class="versus"><div>' + face(a.who) + '<b>' + esc(a.name) + '</b><span>' + a.t + '</span></div><i>vs</i><div>' + face(b.who) + '<b>' + esc(b.name) + '</b><span>' + b.t + '</span></div></div>'; }
 function dared(o) {
-  var m = me();
+  var m = me(), gm = X.Q.gameOf(o.id); function sc(t) { return gm ? X.Q.shows(gm.k, t - 1) : fmt(t); }
   if (o.re) { // an answer to a challenge you sent
-    var won = o.re.t <= o.t, key = [o.id, o.name, o.t, o.re.t].join('|'), f = R().fam;
+    var won = gm ? !X.Q.better(gm.k, o.t, o.re.t) : o.re.t <= o.t, key = [o.id, o.name, o.t, o.re.t].join('|'), f = R().fam;
     if (!f.duels[key]) { f.duels[key] = 1; record(o.name, o.who, won); }
-    return sheet('<div class="center col"><h2>' + (won ? 'You held on!' : esc(o.name) + ' beat you') + '</h2>' + versus({ who: m.who, name: o.re.name, t: fmt(o.re.t) }, { who: o.who, name: o.name, t: fmt(o.t) }) + '</div><div class="btns"><button class="btn" data-a="x">Close</button><button class="btn main" data-a="again">Send another</button></div>', { x: function () { hide(); X.show('family'); }, again: function () { if (o.from) { hide(); X.show('family'); } else dare(); } });
+    return sheet('<div class="center col"><h2>' + (won ? 'You held on!' : esc(o.name) + ' beat you') + '</h2>' + versus({ who: m.who, name: o.re.name, t: sc(o.re.t) }, { who: o.who, name: o.name, t: sc(o.t) }) + '</div><div class="btns"><button class="btn" data-a="x">Close</button><button class="btn main" data-a="again">Send another</button></div>', { x: function () { hide(); X.show('family'); }, again: function () { if (gm) { hide(); return X.show('clock'); } if (o.from) { hide(); X.show('family'); } else dare(); } });
   }
+  if (gm) return sheet('<div class="center col">' + face(o.who, 'huge') + '<h2>' + esc(o.name) + ' challenged you</h2><p class="soft"><b>' + X.Q.GAMES[gm.k].name + '.</b> ' + X.Q.GAMES[gm.k].what + '</p><p class="soft">Same boards for you. Beat <b>' + sc(o.t) + '</b>.</p></div><button class="btn main" data-a="go">Start</button><button class="btn" data-a="x">Not now</button>', { x: hide, go: function () { hide(); X.Q.game(gm.k, o, null, gm.seed); } });
   var p = o.id[0] === 'e' ? { title: 'Backcountry ' + o.id.split(':')[2], d: o.id.split(':')[1] } : X.puzzle(o.id);
   sheet('<div class="center col">' + face(o.who, 'huge') + '<h2>' + esc(o.name) + ' challenged you</h2><p class="soft">' + p.title + ', ' + (p.n ? X.size(p) : DNAME[p.d]) + '. Beat <b>' + fmt(o.t) + '</b>. Each mistake adds 15 seconds.</p></div><button class="btn main" data-a="go">Start</button><button class="btn" data-a="x">Not now</button>', { x: hide, go: function () { hide(); X.play(o.id, { kind: 'dare', o: o }); } });
 }
@@ -316,6 +319,6 @@ function begin(raws) {
   }
 }
 
-return { me: me, person: person, pick: pick, mail: mail, note: note, away: away, dev: dev, openDare: openDare, dareCode: dareCode, lastSolved: lastSolved, total: total, hostOnline: hostOnline, joinOnline: joinOnline, unshare: unshare, move: move, dare: dare, openCode: openCode, dareText: dareText, encode: encode, decode: decode, strip: strip, raceWin: raceWin, wifi: wifi, leave: leave, progress: progress, duelSetup: duelSetup,
+return { settle: settle, versus: versus, me: me, person: person, pick: pick, mail: mail, note: note, away: away, dev: dev, openDare: openDare, dareCode: dareCode, lastSolved: lastSolved, total: total, hostOnline: hostOnline, joinOnline: joinOnline, unshare: unshare, move: move, dare: dare, openCode: openCode, dareText: dareText, encode: encode, decode: decode, strip: strip, raceWin: raceWin, wifi: wifi, leave: leave, progress: progress, duelSetup: duelSetup,
   get D() { return D; }, set D(v) { D = v; }, get LK() { return LK; } };
 };

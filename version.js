@@ -1,1 +1,1 @@
-var GAME = { number: 15, name: "3.8", notes: "Family groups now have invites inside the game. Pick a person, tap Invite, and they tap Join. Downloading the game on Android is easier too." };
+var GAME = { number: 16, name: "3.9", notes: "Training camp teaches all ten techniques, one at a time. New timed games: Sixty Seconds, Short Fuse, Three-Board Dash and Blitz, with challenges on the very same boards. Bosses have livelier, softer voices that take their time." };

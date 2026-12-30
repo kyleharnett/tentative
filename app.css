@@ -197,3 +197,7 @@ nav button{position:relative}nav .dot{right:22%;top:4px;width:15px;height:15px;b
 .foes button{position:relative;line-height:1.15;justify-content:flex-start}.foes .shut img{filter:brightness(0);opacity:.4}.foes .tick{position:absolute;right:0;top:0}.foes .tick img{width:30px;height:30px}
 .shop .show{align-items:center;gap:16px;padding:22px 16px 18px 20px}.mini{width:150px;height:150px;flex:none}.mini .board{width:150px;height:150px;margin:0;pointer-events:none}.shop .show .face{width:84px;height:84px}.shop .show .btn{width:100%}.shop .show p{margin:0}.cats{overflow-x:auto}.cats button{padding-left:10px;padding-right:10px;white-space:nowrap}.mk{width:52px;height:52px;border-radius:12px;background:#8FB85C;display:grid;place-items:center}.mk .x{width:34px;height:34px}.fr{width:62px;height:44px;border-radius:12px;margin-bottom:4px}button.purse{font:inherit;font-weight:700;color:inherit}
 .shop .show{position:sticky;top:-2px;z-index:6}
+
+.tally.hot b{color:#C9371A}.tally span{margin-left:14px}.btns.two{display:grid;grid-template-columns:1fr 1fr}
+
+.tickd img{width:34px;height:34px}.tip p+p{margin-top:8px}

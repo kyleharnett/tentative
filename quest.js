@@ -111,13 +111,46 @@ function dimmed() { var r = X.G.race; strip(); if (r.lamps === 0) { var g = X.G;
 var stock = {}, maker = Gen.maker(Math.random), jobs = [];
 function fetch(z, f) { if (stock[z]) { var s = stock[z]; stock[z] = null; return f(s); } jobs.push([z, f]); if (jobs.length === 1) slice(); }
 function slice() { var j = jobs[0], end = Date.now() + 12, b = null; if (!j) return; while (!b && Date.now() < end) b = maker.attempt(parseInt(j[0], 10), j[0].slice(-1)); if (b) { jobs.shift(); j[1](j[0].slice(-1) + b.s); } if (jobs.length) setTimeout(slice, 0); }
-function ahead(r) { if (r.raws) return; var z = size(r, r.at + 1); if (z && !stock[z]) fetch(z, function (s) { stock[z] = s; }); }
+function ahead(r) { if (r.game) { if (!r.game.boards || r.at + 1 < r.game.boards) ready1(r, r.at + 1, function () {}); return; } if (r.raws) return; var z = size(r, r.at + 1); if (z && !stock[z]) fetch(z, function (s) { stock[z] = s; }); }
 var CLIMB = ['5E', '6E', '7E', '7N', '8N', '8H', '9N', '9H', '8U', '10H', '9U', '10U'];
-function size(r, i) { return r.kind === 'blitz' ? i < 3 ? '5E' : i < 8 ? '6E' : i < 14 ? '7E' : '8E' : r.kind === 'hike' ? CLIMB[Math.min(i, CLIMB.length - 1)] : r.list[i]; }
+function size(r, i) { return r.kind === 'hike' ? CLIMB[Math.min(i, CLIMB.length - 1)] : r.list[i]; }
+/* Against the clock. A seed decides every board, so a challenge is the same game for both people. */
+var GAMES = {
+  burst: { name: 'Sixty Seconds', what: 'Pitch as many tents as you can in one minute. A mistake costs 5 seconds.', pic: 'p_lantern_on', left: 60, miss: 5, unit: 'tent', z: function (i) { return i < 4 ? '5E' : i < 9 ? '6E' : '7E'; } },
+  fuse: { name: 'Short Fuse', what: 'You start with 30 seconds. Every tent adds 3, every mistake burns 8. How long can you last?', pic: 'p_mallow', left: 30, max: 60, add: 3, miss: 8, unit: 'tent', z: function (i) { return i < 2 ? '5E' : i < 5 ? '6E' : i < 8 ? '7E' : i < 11 ? '7N' : '8N'; } },
+  dash: { name: 'Three-Board Dash', what: 'Three boards back to back, fastest total time. A mistake adds 10 seconds.', pic: 'p_compass', boards: 3, miss: 10, unit: '', z: function (i) { return ['5E', '6E', '7E'][i]; } },
+  blitz: { name: 'Blitz', what: 'Clear as many boards as you can in 3 minutes. A mistake costs 10 seconds.', pic: 'p_duel', left: 180, miss: 10, unit: 'board', z: function (i) { return i < 3 ? '5E' : i < 8 ? '6E' : i < 14 ? '7E' : '8E'; } }
+};
+function score(r) { return r.kind === 'dash' ? Math.max(1, r.t) : r.kind === 'blitz' ? r.at : r.n; }
+function better(k, a, b) { return k === 'dash' ? a < b : a > b; }
+function shows(k, v) { return k === 'dash' ? fmt(v) : v + ' ' + GAMES[k].unit + (v === 1 ? '' : 's'); }
+function gameOf(id) { var a = String(id).split(':'); return a.length === 3 && a[0] === 'g' && GAMES.hasOwnProperty(a[1]) && /^[1-9]\d{0,6}$/.test(a[2]) ? { k: a[1], seed: +a[2] } : null; }
+function game(k, o, to, seed) { // o: whose challenge this answers; to: who gets it when it's done
+  var g = GAMES[k]; deal({ kind: k, q: 1, game: g, title: g.name, seed: seed || 1 + Math.floor(Math.random() * 9e6), at: 0, t: 0, n: 0, miss: 0, left: g.left, max: g.left, o: o || null, to: to || null, pre: {} });
+}
+function ready1(r, i, f) { // the board for round i, made once
+  var p = r.pre[i]; if (typeof p === 'string') return f(p); if (p) return p.push(f); r.pre[i] = [f]; Gen.seeded(r.game.z(i), r.seed * 64 + i, function (raw) { var l = r.pre[i]; r.pre[i] = raw; l.forEach(function (h) { h(raw); }); });
+}
+function code(r) { var m = X.F.me(); return X.F.encode(['g:' + r.kind + ':' + r.seed, m.name, m.who, score(r) + 1, []].concat(r.o ? [[r.o.name, r.o.t]] : [])); }
+function finish(r) {
+  var g = X.G, k = r.kind, v = score(r), old = X.S[k] || 0, best = v > 0 && (!old || better(k, v, old)), pay = k === 'dash' ? 5 : Math.min(10, Math.floor(v / (k === 'blitz' ? 2 : 4))), o = r.o; g.over = true; X.foot(); if (best) X.S[k] = v; X.S.feat[k] = 1; X.S.mallow += pay; X.save();
+  var won = o && better(k, v, o.t - 1), tie = o && v === o.t - 1, m = X.F.me(); if (o) X.F.settle('g:' + k + ':' + r.seed, o, won); if (o && o.from) X.answer(o.from, code(r)); if (r.to && v) X.sendDare(r.to, code(r)); if (best || won) { X.celebrate(); X.snd('win'); } else X.snd('boom');
+  function out() { X.hide(); X.show('clock'); }
+  X.sheet('<div class="center col"><h2>' + (o ? tie ? 'A dead heat!' : won ? 'You beat ' + esc(o.name) + '!' : esc(o.name) + ' keeps the lead' : k === 'dash' ? 'Dash done' : k === 'fuse' ? 'Fizzled out' : 'Time’s up') + '</h2>' + (o ? X.F.versus({ who: m.who, name: m.name, t: shows(k, v) }, { who: o.who, name: o.name, t: shows(k, o.t - 1) }) : '<div class="big">' + (k === 'dash' ? fmt(v) : v) + '</div>') + '<p class="soft">' + (o ? '' : k === 'dash' ? '' : (v === 1 ? GAMES[k].unit : GAMES[k].unit + 's') + (k === 'blitz' ? ' cleared. ' : ' pitched. ')) + (best ? 'That’s your best yet!' : old ? 'Your best is ' + shows(k, old) + '.' : '') + (r.to && v ? ' Sent to ' + esc(r.to.p.name) + '.' : '') + '</p>' + (pay ? '<p class="purse">+' + pay + ' ' + MALLOW + '</p>' : '') + '</div>' +
+    (v && !(o && o.from) && !r.to ? '<button class="btn main" data-a="d">' + (o ? 'Send your result back' : 'Challenge someone to beat it') + '</button>' : '') + '<div class="btns"><button class="btn" data-a="re">' + (o ? 'Try again' : 'Go again') + '</button><button class="btn" data-a="x">Done</button></div>',
+    { d: function () { if (o) return X.send(text(r)); X.challenge(code(r), GAMES[k].name + ', ' + shows(k, v), text(r)); }, re: function () { X.hide(); if (o) game(k, { name: o.name, who: o.who, t: o.t }, null, r.seed); else game(k); }, x: out }, null, out);
+}
+function text(r) { var m = X.F.me(), v = score(r); return (r.o ? m.name + ' answered ' + r.o.name + ': ' : '⛺ ' + m.name + ' dares you: ') + GAMES[r.kind].name + ', ' + shows(r.kind, v) + '.' + (r.o ? '' : ' Same boards for you. Can you beat it?') + '\nTap to play:\n' + X.home() + '#' + code(r); }
+function clockPage(top) {
+  var h = '<div class="wrap"><button class="btn slim" data-a="tab camp">' + IC.back + 'Camp</button>' + top + '<p class="soft">Play for your best, then challenge someone. They get the very same boards.</p>';
+  Object.keys(GAMES).forEach(function (k) { var g = GAMES[k], v = X.S[k]; h += '<button class="item" data-a="mode ' + k + '"><span class="pic">' + X.img(g.pic) + '</span><span class="sp"><h3>' + g.name + '</h3><span class="soft small">' + g.what + (v ? '<br><b>Your best: ' + shows(k, v) + '</b>' : '') + '</span></span>' + IC.next + '</button>'; });
+  Object.keys(GAMES).forEach(function (k) { var l = X.champs(k).sort(function (a, b) { return better(k, a.v, b.v) ? -1 : a.v === b.v ? 0 : 1; }).slice(0, 5); if (l.length > 1) h += '<h3>Best at ' + GAMES[k].name + '</h3><div class="board-list">' + l.map(function (p, i) { return '<div><b class="rank">' + (i + 1) + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + '</span><b>' + (k === 'dash' ? fmt(p.v) : p.v) + '</b></div>'; }).join('') + '</div>'; });
+  return h + '</div>';
+}
 var token = 0;
 function deal(r) {
-  var me = ++token, z = size(r, r.at), slow = wait(350, function () { X.sheet('<div class="center"><h2>Setting up the next board</h2></div><button class="btn" data-a="x">Stop</button>', { x: function () { token++; X.hide(); X.show('quest'); } }, null, function () { token++; X.hide(); X.show('quest'); }); });
-  (r.raws ? function (_, f) { f(r.raws[r.at]); } : fetch)(z, function (raw) { clearTimeout(slow); if (me !== token) return; X.hide(); var id = 'x:q' + Math.random(); X.RAW[id] = raw; X.play(id, r); });
+  var me = ++token, z = r.game ? '' : size(r, r.at), slow = wait(350, function () { X.sheet('<div class="center"><h2>Setting up the next board</h2></div><button class="btn" data-a="x">Stop</button>', { x: function () { token++; X.hide(); X.show('quest'); } }, null, function () { token++; X.hide(); X.show(r.game ? 'clock' : 'quest'); }); });
+  (r.game ? function (_, f) { ready1(r, r.at, f); } : r.raws ? function (_, f) { f(r.raws[r.at]); } : fetch)(z, function (raw) { clearTimeout(slow); if (me !== token) return; X.hide(); var id = 'x:q' + Math.random(); X.RAW[id] = raw; X.play(id, r); });
 }
 
 /* ---------- during a board ---------- */
@@ -172,27 +205,29 @@ function tick() { // once a second
   if (has(r, 'paint') && r.beat % (r.soft ? 18 : 12) === 0) { r.hue = (r.hue || 0) + 1; X.paint(); X.snd('swipe'); }
   if (r.b && r.beat - r.spoke > r.next) heckle('taunt');
   if (r.max && r.team && r.team.host && r.beat % 5 === 0) send({ k: 'left', n: r.left });
-  if (r.max) { r.left--; if (r.left === 30 && r.b) X.say(r.b.name + ' is nearly here!'); if (r.left <= 0) { r.left = 0; strip(); return lost(r.kind === 'blitz' ? '' : r.b.name + ' reached the camp.'); } }
+  if (r.max) { r.left--; if (r.left === 30 && r.b) X.say(r.b.name + ' is nearly here!'); if (r.game && r.left < 6 && r.left > 0) X.snd('x'); if (r.left <= 0) { r.left = 0; strip(); return r.game ? finish(r) : lost(r.b.name + ' reached the camp.'); } }
   strip();
 }
 function clock(g) { return g.race.max ? fmt(Math.max(0, g.race.left)) : fmt(g.race.t); }
 function strip() {
   var g = X.G, el = $('.field'), r = g.race, up = X.tents().length, k = r.list ? r.list.length : 1; if (!el) return;
+  if (r.game) { var gv = r.kind === 'dash' ? r.at + 1 : r.kind === 'blitz' ? r.at : r.n; el.innerHTML = '<div class="tally' + (r.max && r.left <= 10 ? ' hot' : '') + '">' + (r.kind === 'dash' ? 'Board <b>' + Math.min(3, gv) + '</b> of 3' : '<b>' + gv + '</b> ' + r.game.unit + (gv === 1 ? '' : 's')) + (r.o ? '<span class="soft">' + esc(r.o.name) + ': ' + shows(r.kind, r.o.t - 1) + '</span>' : '') + '</div>'; return; }
   if (r.kind !== 'boss') { el.innerHTML = '<div class="tally"><b>' + r.at + '</b> ' + (r.at === 1 ? 'board' : 'boards') + ' cleared</div>'; return; }
   var hp = 1 - (r.at + up / g.n) / k; if (!el.querySelector('.hp')) el.innerHTML = '<div class="bossbar">' + X.img('boss_' + r.b.k) + '<span><b>' + r.b.name + '</b><span class="hp"><i></i></span></span></div>' + (r.b.trick === 'charge' ? '<div class="run"><span class="ground"><i class="go2">' + X.img('boss_' + r.b.k) + '</i>' + X.img('tent_ridge') + '</span></div>' : '');
   var i = el.querySelector('.hp i'), w = hp * 100 + '%'; if (i.style.width !== w) { i.style.width = w; if (up || r.at) { var f = el.querySelector('.bossbar img'); f.classList.remove('ouch'); void f.offsetWidth; f.classList.add('ouch'); } }
   var m = el.querySelector('.go2'); if (m) m.style.left = (1 - r.left / r.max) * 86 + '%';
 }
-function pitched() { var g = X.G, r = g.race; glow(); strip(); g.b.forEach(function (v, i) { if (v === 2) lift(r, i); }); if (r.b && r.beat - r.spoke > 4 && Math.random() < .45 && X.tents().length < g.n) heckle('good'); }
+function pitched() { var g = X.G, r = g.race; if (r.game) { r.n++; if (r.game.add) r.left = Math.min(r.game.max, r.left + r.game.add); } glow(); strip(); g.b.forEach(function (v, i) { if (v === 2) lift(r, i); }); if (r.b && r.beat - r.spoke > 4 && Math.random() < .45 && X.tents().length < g.n) heckle('good'); }
 function mistake() { // returns extra text for the message line
   var r = X.G.race, out = ''; r.miss++; if (r.team) send({ k: 'oops', at: r.at });
-  if (r.kind === 'blitz') { r.left = Math.max(1, r.left - 10); out = ' 10 seconds lost.'; }
+  if (r.game) { if (r.max) r.left = Math.max(1, r.left - r.game.miss); else r.t += r.game.miss; out = r.max ? ' ' + r.game.miss + ' seconds lost.' : ' ' + r.game.miss + ' seconds added.'; }
   else { r.lamps--; heckle('jeer'); if (r.b && r.max) { r.left = Math.max(1, r.left - 20); } }
   dimmed(); return out;
 }
 function solved(g) {
   var r = g.race; if (r.team) sync(); X.S.st.solved++; if (!g.miss) X.S.st.flawless++; X.countCamp(); r.at++; X.save(); $('.board').classList.add('won'); [].forEach.call(document.querySelectorAll('.fog,.gloom,.cover'), function (e) { e.remove(); }); light = null; stripSafe(r);
-  if (r.kind !== 'boss' || r.at < r.list.length) { X.snd('win'); return wait(r.kind === 'blitz' ? 550 : 1300, function () { if (X.G === g) deal(r); }); }
+  if (r.game && r.at === r.game.boards) return wait(500, function () { if (X.G === g) finish(r); });
+  if (r.kind !== 'boss' || r.at < r.list.length) { X.snd('win'); return wait(r.game ? 450 : 1300, function () { if (X.G === g) deal(r); }); }
   X.snd('win'); X.celebrate(); var b = r.b, had = wins()[b.k]; if (!b.week) wins()[b.k] = Math.max(had || 0, r.soft ? 1 : 2);
   var pay = had ? 2 : 15, ft = X.S.feat, tm = r.t + r.miss * 15; if (r.team) { ft.team = 1; pay = 10; } if (b.k === 'bear' && !b.week && !r.soft && !r.miss && !r.team) ft.iron = 1;
   if (b.week) { var wk = X.S.weekly, better = wk.k !== b.week || (wk.soft && !r.soft) || (!!wk.soft === !!r.soft && tm < wk.t); pay = wk.k === b.week ? 2 : 15; ft.week = (ft.week || 0) + (wk.k === b.week ? 0 : 1); if (better) X.S.weekly = { k: b.week, t: tm, soft: r.soft ? 1 : 0 }; }
@@ -208,9 +243,9 @@ function lost(why) {
   var g = X.G, r = g.race; g.over = true; X.foot(); X.snd('boom'); if (r.b) { X.talk(r.b.k, r.b.lose); why = '“' + r.b.lose + '”<br>' + why; } if (r.team) return r.team.done(false, r.b, r, 0, why);
   if (r.kind === 'boss') return X.sheet('<div class="center col">' + X.img('boss_' + r.b.k, 'bossbig') + '<h2>' + r.b.name + ' wins this time</h2><p class="soft">' + why + '</p></div><button class="btn main" data-a="re">Try again</button><button class="btn" data-a="x">Back to adventures</button>', { re: function () { X.hide(); if (r.b.week) { var raws = r.raws; r = start(r.b, true); r.raws = raws; deal(r); } else start(r.b); }, x: function () { X.hide(); X.show('quest'); } }, null, function () { X.hide(); X.show('quest'); });
   var k = r.kind, old = X.S[k] || 0, best = r.at > old, pay = Math.min(10, Math.floor(r.at / 2)); if (best) X.S[k] = r.at; X.S.mallow += pay; X.save(); if (best) X.celebrate();
-  X.sheet('<div class="center col"><h2>' + (k === 'blitz' ? 'Time’s up' : 'The hike ends here') + '</h2><div class="big">' + r.at + '</div><p class="soft">' + (r.at === 1 ? 'board' : 'boards') + ' cleared. ' + (best ? 'That’s your best yet!' : 'Your best is ' + old + '.') + '</p>' + (pay ? '<p class="purse">+' + pay + ' ' + MALLOW + '</p>' : '') + '</div><button class="btn main" data-a="re">Go again</button><button class="btn" data-a="x">Back to adventures</button>', { re: function () { X.hide(); mode(k); }, x: function () { X.hide(); X.show('quest'); } }, null, function () { X.hide(); X.show('quest'); });
+  X.sheet('<div class="center col"><h2>' + 'The hike ends here' + '</h2><div class="big">' + r.at + '</div><p class="soft">' + (r.at === 1 ? 'board' : 'boards') + ' cleared. ' + (best ? 'That’s your best yet!' : 'Your best is ' + old + '.') + '</p>' + (pay ? '<p class="purse">+' + pay + ' ' + MALLOW + '</p>' : '') + '</div><button class="btn main" data-a="re">Go again</button><button class="btn" data-a="x">Back to adventures</button>', { re: function () { X.hide(); mode(k); }, x: function () { X.hide(); X.show('quest'); } }, null, function () { X.hide(); X.show('quest'); });
 }
-function mode(k) { deal(k === 'blitz' ? { kind: 'blitz', q: 1, title: 'Blitz', at: 0, t: 0, left: 180, max: 180 } : { kind: 'hike', q: 1, title: 'Long Hike', lamps: 3, at: 0, t: 0 }); }
+function mode(k) { if (GAMES[k]) return game(k); deal({ kind: 'hike', q: 1, title: 'Long Hike', lamps: 3, at: 0, t: 0 }); }
 
 /* ---------- screen ---------- */
 function page(top) {
@@ -219,10 +254,10 @@ function page(top) {
   h += '<h3>Trouble at camp</h3><div class="seg" role="group" aria-label="Boss difficulty"><button data-a="soft 1" class="' + (gentle ? 'on' : '') + '" aria-pressed="' + gentle + '">Gentle</button><button data-a="soft 0" class="' + (gentle ? '' : 'on') + '" aria-pressed="' + !gentle + '">Full strength</button></div>';
   var nb = nextBoss(), beat = BOSSES.filter(function (b) { return w[b.k]; }).length; if (nb) { X.voice(nb.k); var ni = BOSSES.indexOf(nb); h += '<button class="item bosscard" data-a="boss ' + ni + '"><span class="pic">' + X.img('boss_' + nb.k) + '</span><span class="sp"><h3>' + (beat ? 'Next: ' : 'First up: ') + nb.name + '</h3><span class="small">' + nb.what.charAt(0).toUpperCase() + nb.what.slice(1) + '</span></span>' + IC.next + '</button>'; }
   h += '<p class="soft small">' + beat + ' of ' + BOSSES.length + ' beaten</p>' + GANGS.map(function (nm, q) { return '<h3>' + nm + '</h3><div class="foes">' + BOSSES.slice(q * 5, q * 5 + 5).map(function (b, j) { var i = q * 5 + j, o = opened(i); return '<button class="' + (o ? '' : 'shut') + '" data-a="boss ' + i + '" aria-label="' + (o ? b.name + (w[b.k] ? ', beaten' : '') : 'Locked boss') + '">' + X.img('boss_' + b.k) + (w[b.k] ? '<i class="tick">' + X.img('p_trophy') + '</i>' : '') + (o ? b.name : '???') + '</button>'; }).join('') + '</div>'; }).join('');
-  h += '<p class="soft small">To take on a boss together, tap Race live in Family and choose Team up on a boss.</p><h3>Special challenges</h3>' + [['blitz', 'Blitz', 'Clear as many small boards as you can in 3 minutes. A mistake costs 10 seconds.', 'p_duel'], ['hike', 'Long Hike', 'Boards keep getting harder. One set of three lanterns has to last.', 'p_post']].map(function (m) { return '<button class="item" data-a="mode ' + m[0] + '"><span class="pic">' + X.img(m[3]) + '</span><span class="sp"><h3>' + m[1] + '</h3><span class="soft small">' + m[2] + '</span></span>' + IC.next + '</button>'; }).join('');
-  ['blitz', 'hike'].forEach(function (k) { var l = X.R.people.filter(function (p) { return p.s[k]; }).sort(function (a, b) { return b.s[k] - a.s[k]; }); if (l.length) h += '<h3>Best ' + (k === 'blitz' ? 'Blitz' : 'Long Hike') + '</h3><div class="board-list">' + l.map(function (p, i) { return '<div><b class="rank">' + (i + 1) + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + '</span><b>' + p.s[k] + '</b></div>'; }).join('') + '</div>'; });
+  h += '<p class="soft small">To take on a boss together, tap Race live in Family and choose Team up on a boss.</p><h3>Special challenges</h3><button class="item" data-a="tab clock"><span class="pic">' + X.img('p_compass') + '</span><span class="sp"><h3>Against the clock</h3><span class="soft small">Four timed games, and you can challenge anyone</span></span>' + IC.next + '</button>' + [['hike', 'Long Hike', 'Boards keep getting harder. One set of three lanterns has to last.', 'p_post']].map(function (m) { return '<button class="item" data-a="mode ' + m[0] + '"><span class="pic">' + X.img(m[3]) + '</span><span class="sp"><h3>' + m[1] + '</h3><span class="soft small">' + m[2] + '</span></span>' + IC.next + '</button>'; }).join('');
+  ['hike'].forEach(function (k) { var l = X.R.people.filter(function (p) { return p.s[k]; }).sort(function (a, b) { return b.s[k] - a.s[k]; }); if (l.length) h += '<h3>Best ' + (k === 'blitz' ? 'Blitz' : 'Long Hike') + '</h3><div class="board-list">' + l.map(function (p, i) { return '<div><b class="rank">' + (i + 1) + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + '</span><b>' + p.s[k] + '</b></div>'; }).join('') + '</div>'; });
   return h + '</div>';
 }
-return { block: block, heckle: heckle, page: page, meet: meet, mode: mode, soft: function (v) { gentle = !!+v; }, reset: function () { gentle = null; }, begin: begin, tick: tick, clock: clock, pitched: pitched, mistake: mistake, solved: solved, reveal: reveal, nextBoss: nextBoss, scene: scene, weekly: weekly, bounty: bounty, team: team, teamBoards: teamBoards, heard: heard, sync: sync, get cutBoss() { return cutBoss; },
+return { GAMES: GAMES, game: game, gameOf: gameOf, shows: shows, better: better, clockPage: clockPage, block: block, heckle: heckle, page: page, meet: meet, mode: mode, soft: function (v) { gentle = !!+v; }, reset: function () { gentle = null; }, begin: begin, tick: tick, clock: clock, pitched: pitched, mistake: mistake, solved: solved, reveal: reveal, nextBoss: nextBoss, scene: scene, weekly: weekly, bounty: bounty, team: team, teamBoards: teamBoards, heard: heard, sync: sync, get cutBoss() { return cutBoss; },
   stop: function () { token++; }, get cut() { return cutEnd; }, BOSSES: BOSSES };
 };
