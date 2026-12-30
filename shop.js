@@ -21,7 +21,7 @@ function sky(k) { var c = SKIES[k].d ? SKIES[k][document.documentElement.classLi
 function earn(g) { return g.full ? 'Beat ' + X.boss(g.full) + ' at full strength' : g.boss ? 'Beat ' + X.boss(g.boss) : g.badge ? g.badge : g.quest ? 'Beat Old Grizz' : g.event ? EVENTS[g.event].name + ' reward' : ''; }
 function shelf(all, k) { // things to buy, cheapest first, then things to win
   function card(j) { var q = all[j], o = has(cat, j), u = used(cat) === j; return '<button class="' + (j === k ? 'on' : '') + (o ? '' : earn(q) ? ' dim' : '') + '" data-a="pick ' + j + '" aria-pressed="' + (j === k) + '">' + pic(cat, j) + q.name + '<small>' + (u ? 'In use' : o ? 'Yours' : earn(q) || q.cost + ' ' + MALLOW) + '</small></button>'; }
-  var l = Object.keys(all), buyable = l.filter(function (j) { return !earn(all[j]); }).sort(function (a, b) { return (all[a].cost || 0) - (all[b].cost || 0); }), win = l.filter(function (j) { return earn(all[j]); });
+  var l = Object.keys(all).filter(function (j) { return !all[j].legend || has(cat, j); }), buyable = l.filter(function (j) { return !earn(all[j]); }).sort(function (a, b) { return (all[a].cost || 0) - (all[b].cost || 0); }), win = l.filter(function (j) { return earn(all[j]); });
   return '<div class="gear">' + buyable.map(card).join('') + '</div>' + (win.length ? '<h3>Prizes to win</h3><p class="soft small">These can’t be bought.</p><div class="gear">' + win.map(card).join('') + '</div>' : '');
 }
 function page() {
