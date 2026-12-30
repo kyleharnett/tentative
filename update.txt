@@ -1,5 +1,5 @@
-number=21
-version=4.3
+number=22
+version=4.4
 needs=2
-sha256=b545c083c1c2040382be85fe4cb77fb64448dfe0e8d750b7f0832406812d82d4
-notes=Something is living in the Deep Woods. Five Legends, much harder than anything at camp, and they only come out once you’ve earned it. Look under Adventures to see what it takes. Each one has a trick you’ve never seen and a prize you can’t buy.
+sha256=09aaecb3423c93d714fd494baf9178af85067f22729b42e9fe7c5d0e5b6929b0
+notes=Ten Legends now haunt the Deep Woods, up from five. Meet the Raven Queen, the Weaver, the Straw Man, the Night Warden and the Long Winter. Each has its own trick, voice and prize, and you can play as them once they’re beaten. They still have to be earned, one at a time, and the Last Camper waits at the very end.
