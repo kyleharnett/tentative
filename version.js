@@ -1,1 +1,1 @@
-var GAME = { number: 16, name: "3.9", notes: "Training camp teaches all ten techniques, one at a time. New timed games: Sixty Seconds, Short Fuse, Three-Board Dash and Blitz, with challenges on the very same boards. Bosses have livelier, softer voices that take their time." };
+var GAME = { number: 17, name: "3.9.1", notes: "Smaller fog that lifts between banks and stays out of the middle. Tap a cloud to blow it away." };

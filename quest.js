@@ -36,7 +36,7 @@ var OLD = [
     open: [['', 'Late at night, something rustles by the picnic table.', 'p_mallow'], ['boss', 'Ooh, marshmallows. And look at all these little ✕ marks. Mine now!'], ['me', 'Hey! Those took me ages!']],
     end: [['boss', 'Fine, fine. Take your camp back. You’re quick.'], ['me', 'You can stay for one marshmallow. One.']], jeer: ['Yoink!', 'Finders keepers!', 'You weren’t using that, were you?'],
     taunt: ['Mmm, tastes like victory. And marshmallow.', 'I’m not a thief. I’m a collector!', 'Is that a snack behind you? Made you look!', 'My paws are quicker than your brain!'], good: ['Hey! I was napping there!', 'Okay, that was pretty good.', 'Lucky guess, camper!'], lose: 'Too slow! Thanks for the snacks!' },
-  { k: 'frog', name: 'Croaker', what: 'the weather-maker', trick: 'fog', tip: 'Fog hides parts of the board and drifts every 9 seconds. Watch what it uncovers.', full: ['8N'], soft: ['6E'], bg: 'day',
+  { k: 'frog', name: 'Croaker', what: 'the weather-maker', trick: 'fog', tip: 'Fog rolls in, then lifts for a few seconds. Can’t wait? Tap a cloud to blow it away.', full: ['8N'], soft: ['6E'], bg: 'day',
     open: [['', 'A grey mist rolls in off the lake.'], ['boss', 'Lovely day for a fog. Can’t have you seeing where you’re going!'], ['me', 'I’ll wait it out. Fog always moves.']],
     end: [['boss', 'Ribbit. You saw right through me.'], ['me', 'The canoe’s yours if you clear the lake.']], jeer: ['Lost already?', 'Can’t see a thing, can you?', 'More fog, I think.'],
     taunt: ['I croak, you choke. That’s the deal.', 'Is it foggy, or do you need glasses?', 'Time’s fun when you’re having flies!', 'Ribbit. That’s frog for good luck.'], good: ['How did you see that?', 'Hopping mad! I’m hopping mad!', 'Hmph. Beginner’s luck.'], lose: 'Lost in the fog! Follow my voice. No, the other way.' },
@@ -54,7 +54,7 @@ var OLD = [
     taunt: ['I’ve eaten picnics tougher than you.', 'You woke me up for this?', 'Forty winters. Forty campers. Zero wins.', 'Take your time. I’m a bear. I can wait.'], good: ['Hrrm. Not bad, cub.', 'You’re starting to annoy me.', 'So you can pitch a tent. So what?'], lose: 'Come back when you’ve grown some fur, cub.' }
 ];
 var SAY = { steal: 'swipes a ✕ every 12 seconds', fog: 'brings drifting fog', dark: 'turns out the lights', charge: 'is on the way to your camp', leaf: 'buries squares in leaves', ice: 'freezes squares solid', flip: 'turns the board upside down', paint: 'keeps changing the colours' };
-var TIP = { steal: 'One of your ✕ marks gets swiped every 12 seconds.', fog: 'Fog hides parts of the board and drifts every 9 seconds.', dark: 'You can only see near your last tap and around your tents.', charge: 'Finish before time runs out. A mistake costs 20 seconds.', leaf: 'Leaves keep landing on the board. Tap one to brush it off.', ice: 'Frozen squares can’t be touched until they thaw.', flip: 'The board turns upside down every 16 seconds.', paint: 'The patches change colour every 12 seconds. Their shapes stay put.', all: 'Three boards, one set of lanterns, and a new pair of tricks each time.' };
+var TIP = { steal: 'One of your ✕ marks gets swiped every 12 seconds.', fog: 'Fog rolls in, then lifts for a few seconds. Tap a cloud to blow it away.', dark: 'You can only see near your last tap and around your tents.', charge: 'Finish before time runs out. A mistake costs 20 seconds.', leaf: 'Leaves keep landing on the board. Tap one to brush it off.', ice: 'Frozen squares can’t be touched until they thaw.', flip: 'The board turns upside down every 16 seconds.', paint: 'The patches change colour every 12 seconds. Their shapes stay put.', all: 'Three boards, one set of lanterns, and a new pair of tricks each time.' };
 var BOSSES = OLD.concat(CAST.map(function (c) {
   var l = c[10], t = c[3].split(' '), b = { k: c[0], name: c[1], what: c[2], trick: t.indexOf('charge') >= 0 ? 'charge' : t[0], tricks: t, tip: t.map(function (x) { return TIP[x]; }).join(' '), full: c[4].split(' '), soft: c[5].split(' '), time: c[6] || null, bg: c[7], song: c[8], pace: c[9],
     open: [['', l[0], '', c[7] === 'night' ? 'dark' : 'shake'], ['boss', l[1]], ['me', l[2]]], end: [['boss', l[3]], ['me', l[4]]], jeer: l[5], taunt: l[6], good: l[7], lose: l[8] };
@@ -168,18 +168,32 @@ function drop(kind, k) {
   while (k-- && free.length) { var i = free.splice(Math.random() * free.length | 0, 1)[0], q = g.cells[i], e = document.createElement('div'); e.className = 'cover ' + kind; e.style.cssText = 'left:' + q.offsetLeft + 'px;top:' + q.offsetTop + 'px;width:' + q.offsetWidth + 'px;height:' + q.offsetHeight + 'px'; e.innerHTML = kind === 'leaf' ? LEAF[Math.random() * LEAF.length | 0] : ''; $('.board').appendChild(e); c[i] = { e: e, kind: kind, till: r.beat + (r.soft ? 5 : 7) }; }
 }
 function lift(r, i) { var c = covers(r), x = c[i]; if (!x) return; delete c[i]; x.e.classList.add('off'); setTimeout(function () { x.e.remove(); }, 350); }
-function block(i) { var r = X.G.race, x = covers(r)[i]; if (!x) return false; if (x.kind === 'leaf') { lift(r, i); X.snd('x'); } else if (r.beat !== r.chill) { r.chill = r.beat; X.say('Frozen solid. Give it a few seconds.'); } return true; }
+function block(i) { var r = X.G.race, x = covers(r)[i]; if (has(r, 'fog') && blow(i)) return true; if (!x) return false; if (x.kind === 'leaf') { lift(r, i); X.snd('x'); } else if (r.beat !== r.chill) { r.chill = r.beat; X.say('Frozen solid. Give it a few seconds.'); } return true; }
 var LEAF = ['#D9602B', '#E9A23B', '#A8442A', '#7FA03A'].map(function (c, i) { return '<svg viewBox="0 0 40 40" style="transform:rotate(' + (i * 83 - 40) + 'deg)"><path d="M20 2c3 5 5 5 9 4-1 4 0 6 6 8-5 3-6 5-5 10-4-1-7 0-8 4l-2 10-2-10c-1-4-4-5-8-4 1-5 0-7-5-10 6-2 7-4 6-8 4 1 6 1 9-4z" fill="' + c + '" stroke="#0004" stroke-width="1"/><path d="M20 8v24M20 20l7-6M20 22l-7-6" stroke="#0003" stroke-width="1.6" fill="none"/></svg>'; });
 var CANTURN = window.CSS && CSS.supports && CSS.supports('rotate', '180deg');
 var fogs = [], light = null;
 function begin() { // called once the board is on screen
   var g = X.G, r = g.race, bd = $('.board'), i; fogs = []; light = null; r.tricks = trickNow(r); r.beat = 0; r.spoke = 0; r.next = 5; r.cover = {}; r.turned = false; if (r.hue) { r.hue = 0; X.paint(); } if (r.b) X.voice(r.b.k); if (r.b && r.b.rounds) X.say(r.tricks.map(function (t) { return TIP[t]; })[0]);
-  if (has(r, 'fog')) for (i = 0; i < (r.soft ? 2 : 3); i++) { var f = document.createElement('div'); f.className = 'fog'; bd.appendChild(f); fogs.push(f); drift(f); }
+  if (has(r, 'fog')) for (i = 0; i < (r.soft ? 2 : 3); i++) { var f = document.createElement('div'); f.className = 'fog gone'; bd.appendChild(f); fogs.push(f); } r.zones = []; r.mid = 0;
   if (has(r, 'dark')) { light = document.createElement('canvas'); light.className = 'gloom'; bd.appendChild(light); r.spot = g.P.N / 2 | 0; glow(); bd.addEventListener('pointerdown', look, true); bd.addEventListener('pointermove', look, true); }
   if (r.team) { r.seen = g.b.slice(); var q = r.early; r.early = []; q.forEach(function (x) { heard(x[0], x[1]); }); X.say('Work together. ' + (has(r, 'fog') ? 'The fog hides different squares on each phone.' : has(r, 'dark') ? 'Each of you lights a different spot.' : 'You share one board and three lanterns.')); }
   strip(); ahead(r);
 }
-function drift(f) { var s = 44; f.style.cssText = 'width:' + s + '%;height:' + s + '%;left:' + Math.random() * (100 - s) + '%;top:' + Math.random() * (100 - s) + '%'; }
+/* Fog comes in banks: clouds roll in over different ninths of the board each time, stay a while, then lift. A tap blows one away until the next bank. */
+var BANK = 14, STAY = 8;
+function roll(r) {
+  var s = r.soft ? 27 : 30, last = r.zones, free = [0, 1, 2, 3, 5, 6, 7, 8].filter(function (z) { return last.indexOf(z) < 0; }); if (r.mid++ % 3 === 2) free.push(4); r.zones = [];
+  fogs.forEach(function (f) { var z = free.splice(Math.random() * free.length | 0, 1)[0], x = 19 + z % 3 * 31 + Math.random() * 6 - 3, y = 19 + (z / 3 | 0) * 31 + Math.random() * 6 - 3; r.zones.push(z); f.x = x / 100; f.y = y / 100; f.r = s / 200; f.style.cssText = 'transition:none;width:' + s + '%;height:' + s + '%;left:' + (x - s / 2) + '%;top:' + (y - s / 2) + '%'; f.className = 'fog gone'; void f.offsetWidth; f.style.transition = ''; f.className = 'fog'; });
+  if (!r.told) { r.told = 1; X.say('Tap a cloud to blow it away.'); }
+}
+function rise() { fogs.forEach(function (f) { if (f.className === 'fog') f.className = 'fog gone'; }); }
+function under(i) { // the cloud over a square, if any
+  var q = X.G.cells[i], bd = $('.board'), x = (q.offsetLeft + q.offsetWidth / 2) / bd.clientWidth, y = (q.offsetTop + q.offsetHeight / 2) / bd.clientHeight; return fogs.filter(function (f) { return f.x && Math.hypot(x - f.x, y - f.y) < f.r * .95; });
+}
+function blow(i) {
+  var hit = under(i), up = hit.filter(function (f) { return f.className === 'fog'; }), now = Date.now(); if (up.length) { up.forEach(function (f) { f.className = 'fog blown'; f.at = now; }); X.snd('swipe'); return true; }
+  return hit.some(function (f) { return f.className === 'fog blown' && now - f.at < 350; }); // the second half of a double tap shouldn't leave a mark
+}
 function look(e) { var g = X.G, bd = $('.board'); if (!g || !g.race || !has(g.race, 'dark')) return; if (e.type === 'pointermove' && !e.buttons && e.pointerType === 'mouse') return; var b = bd.getBoundingClientRect(), n = g.n, x = Math.floor((e.clientX - b.left) / b.width * n), y = Math.floor((e.clientY - b.top) / b.height * n); if (g.race.turned) { x = n - 1 - x; y = n - 1 - y; } if (x >= 0 && y >= 0 && x < n && y < n) { g.race.spot = y * n + x; glow(); } }
 function glow() {
   var g = X.G; if (!light || !g) return; var w = light.clientWidth, c = light.getContext('2d'), u = (w - 8) / g.n; if (!w) return; light.width = light.height = w; c.fillStyle = 'rgba(6,12,28,.955)'; c.fillRect(0, 0, w, w); c.globalCompositeOperation = 'destination-out';
@@ -198,7 +212,7 @@ function swipe(g) {
 function tick() { // once a second
   var g = X.G, r = g.race; r.t++; r.beat++;
   if (has(r, 'steal') && (!r.team || r.team.host) && r.beat % (r.soft ? 18 : 12) === 0) swipe(g);
-  if (has(r, 'fog') && r.beat % 9 === 0) fogs.forEach(drift);
+  if (has(r, 'fog') && r.beat >= 4) { var fb = (r.beat - 4) % BANK; if (fb === 0) roll(r); else if (fb === STAY) rise(); }
   if (has(r, 'leaf') && r.beat % (r.soft ? 20 : 14) === 3 && Object.keys(covers(r)).length < 6) drop('leaf', r.soft ? 2 : 3);
   if (has(r, 'ice')) { Object.keys(covers(r)).forEach(function (i) { if (r.cover[i].kind === 'ice' && r.beat >= r.cover[i].till) lift(r, i); }); if (r.beat % (r.soft ? 16 : 11) === 3) drop('ice', r.soft ? 2 : 4); }
   if (has(r, 'flip') && CANTURN && r.beat % (r.soft ? 24 : 16) === 0) { r.turned = !r.turned; $('.board').classList.toggle('turned', r.turned); X.snd('swipe'); }
