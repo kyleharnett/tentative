@@ -1,1 +1,1 @@
-var GAME = { number: 14, name: "3.7", notes: "25 bosses to beat, each with their own voice, tricks and terrible jokes. Pack is now the Store, where your marshmallows buy things: new tents, hats, frames, marks and more. Joining races is far sturdier. You stay in even if your phone locks or you switch apps. Auto-fill is off for everyone. You can turn it on for solo boards in Settings." };
+var GAME = { number: 15, name: "3.8", notes: "Family groups now have invites inside the game. Pick a person, tap Invite, and they tap Join. Downloading the game on Android is easier too." };

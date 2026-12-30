@@ -24,14 +24,21 @@ function note(o) { return { at: { '.sv': 'timestamp' }, d: JSON.stringify(o) }; 
 function open1(v) { try { var o = JSON.parse(v.d); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
 
 /* ---------- my record, and everyone else's ---------- */
+/* Group invites are sealed to the person invited, because other players' mail can be read by anyone in the shared group. */
+function b64(u) { return btoa(String.fromCharCode.apply(null, u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); }
+function un64(s) { var t = atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; }
+function pk() { if (!X.S.sk) { X.S.sk = b64(nacl.box.keyPair().secretKey); X.save(); } return b64(nacl.box.keyPair.fromSecretKey(un64(X.S.sk)).publicKey); }
+function seal(to, o) { var k = nacl.box.keyPair(), n = nacl.randomBytes(24); return { p: b64(k.publicKey), n: b64(n), x: b64(nacl.box(new TextEncoder().encode(JSON.stringify(o)), n, un64(to), k.secretKey)) }; }
+function unseal(v) { try { var o = nacl.box.open(un64(v.x), un64(v.n), un64(v.p), un64(X.S.sk)); o = o && JSON.parse(new TextDecoder().decode(o)); return o && /^[a-z0-9]{24}$/.test(o.g) && clean(o.t, 24) ? { g: o.g, t: clean(o.t, 24) } : null; } catch (e) { return null; } }
+
 function mine() {
   var s = X.S, m = X.F.me(), t = X.today(), d = s.daily[t], w = s.weekly || {};
-  return { n: m.name, w: m.who, v: X.dev(), s: s.st.solved, k: s.week.k, c: s.week.n, d: d ? t : '', t: d ? Math.max(1, d.t + d.m * 15) : 0, bk: w.k || '', bt: w.t || 0, bs: w.soft || 0, z: s.blitz || 0, h: s.hike || 0 };
+  return { n: m.name, w: m.who, v: X.dev(), s: s.st.solved, k: s.week.k, c: s.week.n, d: d ? t : '', t: d ? Math.max(1, d.t + d.m * 15) : 0, bk: w.k || '', bt: w.t || 0, bs: w.soft || 0, z: s.blitz || 0, h: s.hike || 0, pk: pk() };
 }
 function num(x, m) { return Math.max(0, Math.min(m, x | 0)); }
 function theirs(id, v) {
   var o = v && open1(v); if (!o) return null;
-  return { pid: id, name: clean(o.n, 14) || 'Camper', who: okWho(o.w), dev: clean(o.v, 24), sv: num(o.s, 1e6), k: clean(o.k, 10), c: num(o.c, 9999), d: clean(o.d, 10), t: num(o.t, 86400), bk: clean(o.bk, 10), bt: num(o.bt, 86400), bs: o.bs ? 1 : 0, z: num(o.z, 999), h: num(o.h, 999), at: +v.at || 0 };
+  return { pid: id, name: clean(o.n, 14) || 'Camper', who: okWho(o.w), dev: clean(o.v, 24), sv: num(o.s, 1e6), k: clean(o.k, 10), c: num(o.c, 9999), d: clean(o.d, 10), t: num(o.t, 86400), bk: clean(o.bk, 10), bt: num(o.bt, 86400), bs: o.bs ? 1 : 0, z: num(o.z, 999), h: num(o.h, 999), pk: /^[\w-]{43}$/.test(o.pk) ? o.pk : '', at: +v.at || 0 };
 }
 var sent = {}, timer = null, busy = false;
 function net() { return X.R.fam.net || (X.R.fam.net = {}); }
@@ -116,6 +123,7 @@ function post(g, me) {
     Object.keys(all || {}).sort().forEach(function (id) {
       var v = all[id], o = open1(v), age = Date.now() - (+v.at || 0); call('DELETE', '/g/' + g.id + '/mail/' + me + '/' + id).catch(function () {}); if (!o || me !== X.S.pid || X.S.hide[o.f]) return;
       var name = clean(o.n, 14) || 'Camper', from = { gid: g.id, pid: clean(o.f, 24), name: name, who: okWho(o.w) };
+      if (o.inv) return invited(from, unseal(o.inv)); if (o.k === 'yes') return X.toast(name + ' joined your group.');
       if (o.k === 'cheer' && CHEERS[o.i]) X.toast(name + ' ' + CHEERS[o.i]);
       if (o.k === 'dare' && typeof o.c === 'string' && X.F.decode(o.c)) { X.S.inbox.push({ c: o.c.slice(0, 1500), from: from }); X.S.inbox = X.S.inbox.slice(-20); X.save(); X.toast(name + (X.F.decode(o.c).re ? ' answered your challenge' : ' challenged you') + '. It’s in Family.'); }
       if (o.k === 'room' && age < 6e5 && /^[a-z0-9]{10}$/.test(o.r)) { held = { from: from, r: o.r, team: o.team, till: Date.now() + 6e5 - age }; if (!X.idle()) X.toast(name + (o.team ? ' wants help with a boss' : ' wants to race') + '. You can join when you’re done here.'); }
@@ -124,6 +132,19 @@ function post(g, me) {
 }
 var held = null; setInterval(function () { if (!held) return; if (Date.now() > held.till) held = null; else if (X.idle()) { var h = held; held = null; knock(h.from, h.r, h.team, h.to); } }, 500); // waits for a quiet moment
 /* a race invite for someone else who plays on this phone */
+/* an invite to someone's group: asked once, and kept in Family until it is answered */
+var fresh = null; setInterval(function () { if (fresh && X.idle() && !held) { var i = fresh; fresh = null; if (X.S.invites.indexOf(i) >= 0) offer(i); } }, 500);
+function invited(from, o) {
+  if (!o || find(o.g)) return; X.S.invites = X.S.invites.filter(function (i) { return i.g !== o.g; }).concat([{ g: o.g, t: o.t, from: from }]).slice(-10); X.save(); fresh = X.S.invites[X.S.invites.length - 1]; if (!X.idle()) X.toast(from.name + ' invited you to ' + o.t + '. It’s in Family.');
+}
+function forget(i) { X.S.invites = X.S.invites.filter(function (x) { return x !== i; }); X.save(); }
+function offer(i) {
+  X.sheet('<div class="center col">' + face(i.from.who, 'huge') + '<h2>' + esc(i.from.name) + ' invited you to ' + esc(i.t) + '</h2><p class="soft">You’ll share a ranking and build a camp together. ' + WHAT + '</p></div><button class="btn main" data-a="yes">Join ' + esc(i.t) + '</button><button class="btn" data-a="later">Decide later</button><button class="btn" data-a="no">No thanks</button>', {
+    later: X.hide, no: function () { forget(i); X.hide(); if (X.view() === 'family') X.show('family'); }, yes: function (_, b) {
+      if (groups().length >= 6) return X.toast('Six groups is the most you can be in. Leave one first.'); b.disabled = true;
+      call('GET', '/g/' + i.g + '/name').then(function (n) { n = clean(n, 24); forget(i); X.hide(); if (!n) return X.toast('That group doesn’t exist any more.'); add(i.g, n); mail(i.from.gid, i.from.pid, { k: 'yes' }).catch(function () {}); }, function () { b.disabled = false; X.toast('Couldn’t reach the internet. Try again.'); });
+    } });
+}
 function others() {
   var l = []; X.R.people.forEach(function (p) { if (p.s !== X.S && p.s.pid) (p.s.groups || []).slice(0, 2).forEach(function (g) { l.push([p, g]); }); });
   return Promise.all(l.slice(0, 6).map(function (x) { var path = '/g/' + x[1].id + '/mail/' + x[0].s.pid; return call('GET', path).then(function (all) { Object.keys(all || {}).forEach(function (id) { var v = all[id], o = open1(v), age = Date.now() - (+v.at || 0); if (!o || o.k !== 'room' || !/^[a-z0-9]{10}$/.test(o.r)) return; call('DELETE', path + '/' + id).catch(function () {}); if (age < 6e5) held = { from: { gid: x[1].id, pid: clean(o.f, 24), name: clean(o.n, 14) || 'Camper', who: okWho(o.w) }, r: o.r, team: o.team, to: x[0].id, till: Date.now() + 6e5 - age }; }); }).catch(function () {}); }));
@@ -132,7 +153,7 @@ function knock(from, rid, team, to) {
   var p = to && X.R.people.filter(function (q) { return q.id === to; })[0];
   X.sheet('<div class="center col">' + face(from.who, 'huge') + '<h2>' + esc(from.name) + (team ? ' needs help with a boss' : ' started a race') + '</h2>' + (p ? '<p class="soft">This invite is for ' + esc(p.name) + '.</p>' : '') + '</div><button class="btn main" data-a="go">Join in</button><button class="btn" data-a="x">Not now</button>', { go: function () { X.hide(); if (p) X.F.pick(p.id); X.F.joinOnline(wire(from.gid), rid, from.name); }, x: X.hide });
 }
-function waiting() { return (X.S.inbox || []).map(function (m, i) { var o = X.F.decode(m.c); return o ? '<button class="item" data-a="inbox ' + i + '"><span class="pic">' + face(o.who) + '</span><span class="sp"><h3>' + esc(o.name) + (o.re ? ' answered your challenge' : ' challenged you') + '</h3><span class="soft small">' + (o.re ? 'See who won' : 'Beat ' + fmt(o.t)) + '</span></span>' + IC.next + '</button>' : ''; }).join(''); }
+function waiting() { return X.S.invites.map(function (v, i) { return '<button class="item" data-a="invited ' + i + '"><span class="pic">' + face(v.from.who) + '</span><span class="sp"><h3>' + esc(v.from.name) + ' invited you to ' + esc(v.t) + '</h3><span class="soft small">Tap to join</span></span>' + IC.next + '</button>'; }).join('') + (X.S.inbox || []).map(function (m, i) { var o = X.F.decode(m.c); return o ? '<button class="item" data-a="inbox ' + i + '"><span class="pic">' + face(o.who) + '</span><span class="sp"><h3>' + esc(o.name) + (o.re ? ' answered your challenge' : ' challenged you') + '</h3><span class="soft small">' + (o.re ? 'See who won' : 'Beat ' + fmt(o.t)) + '</span></span>' + IC.next + '</button>' : ''; }).join(''); }
 function openMail(i) { var m = X.S.inbox.splice(i, 1)[0]; X.save(); if (m) X.F.openDare(m.c, m.from); }
 function answer(from, code) { return mail(from.gid, from.pid, { k: 'dare', c: code }).then(function () { X.toast('Your result is on its way to ' + from.name + '.'); }, function () { X.toast('Couldn’t send your result. Check your connection.'); }); }
 
@@ -144,7 +165,7 @@ var WHAT = 'Members see your name, animal and scores. Use a nickname, and check 
 function add(id, name) { if (!groups().some(function (g) { return g.id === id; })) groups().push({ id: id, name: name }); if (!X.R.fam.campG || X.R.fam.campG === CIRCLE.id) X.R.fam.campG = id; X.save(); openId = id; X.show('group'); X.snd('coin'); return sync(); }
 function create() {
   if (!X.F.me()) return X.F.person(null, create); if (groups().length >= 6) return X.toast('Six groups is the most you can be in.');
-  X.sheet('<h2>Start a private group</h2><p class="soft">You send people a link. They tap it and they’re in. ' + WHAT + '</p><label class="field-in">Group name<input id="gn" maxlength="24" autocomplete="off" placeholder="Family"></label><button class="btn main" data-a="ok">Start the group</button><button class="btn" data-a="p">I was sent an invite</button><button class="btn" data-a="x">Cancel</button>', { x: X.hide, p: function () { join(); }, ok: function (_, b) {
+  X.sheet('<h2>Start a family group</h2><p class="soft">Name it, then pick who to invite. They get the invite inside the game. ' + WHAT + '</p><label class="field-in">Group name<input id="gn" maxlength="24" autocomplete="off" placeholder="Family"></label><button class="btn main" data-a="ok">Start the group</button><button class="btn" data-a="p">I was sent an invite link</button><button class="btn" data-a="x">Cancel</button>', { x: X.hide, p: function () { join(); }, ok: function (_, b) {
     var n = clean($('#gn').value, 24), id = rand(24); if (!n) return X.toast('Give it a name first.'); b.disabled = true;
     call('PUT', '/g/' + id + '/name', n).then(function () { X.hide(); add(id, n); invite(id); }, function () { b.disabled = false; X.toast('Couldn’t reach the internet. Try again.'); });
   } });
@@ -161,7 +182,19 @@ function join(text, auto) {
 }
 function find(id) { return groups().filter(function (g) { return g.id === id; })[0]; }
 function inviteText(g) { return '⛺ Join “' + g.name + '” in Tentative. Tap to join:\n' + X.home() + '#' + code(g.id); }
-function invite(id) { var g = find(id || openId); X.sheet('<h2>Invite people to ' + esc(g.name) + '</h2><p class="soft">Send this only to people you trust. Anyone who has it can join and change scores.</p><button class="btn main" data-a="s">' + IC.share + 'Send the invite</button><button class="btn" data-a="x">Later</button>', { s: function () { X.hide(); X.send(inviteText(g)); }, x: X.hide }); }
+var asked = {};
+function known(g) { // everyone I can see who isn't in this group yet
+  var inn = net()[g.id] || {}, seen = {}, out = [], me = pid(); groups().forEach(function (h) { if (h.id !== g.id) shown(net()[h.id] || {}).forEach(function (p) { if (p.pid !== me && !inn[p.pid] && !seen[p.pid]) { seen[p.pid] = 1; out.push({ p: p, via: h.id }); } }); }); return out.sort(function (a, b) { return b.p.at - a.p.at; }).slice(0, 40);
+}
+function sendInvite(g, to) { return mail(to.via, to.p.pid, { k: 'dare', inv: seal(to.p.pk, { g: g.id, t: g.name }) }).then(function () { asked[g.id + to.p.pid] = 1; X.snd('coin'); X.toast('Invite sent to ' + to.p.name + '.'); }, function () { X.toast('Couldn’t send. Check your connection.'); }); }
+function invite(id) {
+  var g = find(id || openId), l = known(g);
+  function draw() {
+    X.sheet('<h2>Invite to ' + esc(g.name) + '</h2>' + (!connected() ? '<p class="soft">Connect first, and you can invite anyone who plays with one tap.</p><button class="btn main" data-a="c">Connect me</button>' : l.length ? '<p class="soft">They get it inside the game. Pick only people you trust, since members can invite others.</p><div class="board-list">' + l.map(function (x, i) { var done = asked[g.id + x.p.pid]; return '<div>' + face(x.p.who) + '<span class="sp">' + esc(x.p.name) + (x.p.pk ? '' : '<br><span class="soft small">Needs to open the newest version once</span>') + '</span><button class="btn slim' + (done || !x.p.pk ? '' : ' main') + '" data-a="i ' + i + '"' + (done || !x.p.pk ? ' disabled' : '') + '>' + (done ? 'Invited' : 'Invite') + '</button></div>'; }).join('') + '</div>' : '<p class="soft">Nobody else to invite yet. Once people install the game and connect, they show up here.</p>') +
+      '<button class="btn" data-a="s">' + IC.share + 'Text a link to someone new</button><button class="btn" data-a="x">Done</button>', { x: X.hide, c: function () { connect(function () { l = known(g); draw(); }, true); }, s: function () { X.hide(); X.send(inviteText(g)); }, i: function (i, b) { b.disabled = true; sendInvite(g, l[i]).then(function () { if (document.body.contains(b)) draw(); }); } });
+  }
+  draw(); sync().then(function () { var n = known(g); if (n.length !== l.length && !$('#veil').hidden && /^Invite to/.test($('#sheet').textContent)) { l = n; draw(); } });
+}
 function drop() {
   var g = find(openId); X.sheet('<h2>Leave ' + esc(g.name) + '?</h2><p class="soft">Your name and scores are removed from the group. ' + (g.id === CIRCLE.id ? 'You can come back any time from Family.' : 'You’d need a new invite to come back.') + '</p><div class="btns"><button class="btn" data-a="no">Stay</button><button class="btn main" data-a="yes">Leave</button></div>', { no: X.hide, yes: function (_, b) {
     b.disabled = true; call('DELETE', '/g/' + g.id + '/m/' + pid()).then(function () { X.S.groups = groups().filter(function (x) { return x.id !== g.id; }); if (g.id === CIRCLE.id) X.S.circle = 2; delete sent[g.id + pid()]; if (!X.R.people.some(function (p) { return (p.s.groups || []).some(function (x) { return x.id === g.id; }); })) { delete net()[g.id]; if (X.R.fam.campG === g.id) X.R.fam.campG = X.S.groups[0] ? X.S.groups[0].id : ''; } X.save(); X.hide(); X.show('family'); }, function () { b.disabled = false; X.toast('You need to be online to leave.'); });
@@ -176,9 +209,9 @@ function section() { // friends and family, right on the Family screen
   if (!connected()) return h + '<p class="soft">Compare scores, send challenges and race people anywhere. Anyone with the game can see your name, animal and scores. Kids, ask a parent first.</p><button class="btn main" data-a="circle">Connect me</button>';
   openId = CIRCLE.id; var m = net()[CIRCLE.id] || {}, l = shown(m).filter(function (p) { return p.pid !== me; }).concat([theirs(me, { at: Date.now(), d: JSON.stringify(mine()) })]).map(function (p) { return { p: p, n: p.k === wk ? p.c : 0 }; }).sort(function (a, b) { return b.n - a.n || a.p.name.localeCompare(b.p.name); });
   h += '<p class="soft small">' + (state === 'offline' ? 'Offline. Showing the last scores.' : 'Boards solved this week') + '</p><div class="board-list">' + l.map(function (x, i) { return i < 6 || x.p.pid === me ? line(x.p, x.n, i + 1, x.p.pid === me) : ''; }).join('') + '</div>' + (l.length < 2 ? '<p class="soft">It’s just you so far. Send the link and they’ll show up here.</p>' : '');
-  return h + '<button class="btn main" data-a="invite">' + IC.share + 'Invite someone</button>' + (l.length > 1 ? '<div class="btns"><button class="btn" data-a="race">Race live</button><button class="btn" data-a="group ' + CIRCLE.id + '">All rankings</button></div>' : '') + (N && N.getApp ? '<button class="set" role="switch" aria-checked="' + !!(X.S.bell && N.instant) + '" data-a="bell"><span>Notifications<small>When someone invites or challenges you</small></span><i class="tog"></i></button>' : '');
+  return h + '<button class="btn main" data-a="invite">' + IC.share + 'Invite someone new</button>' + (l.length > 1 ? '<div class="btns"><button class="btn" data-a="race">Race live</button><button class="btn" data-a="group ' + CIRCLE.id + '">All rankings</button></div>' : '') + (N && N.getApp ? '<button class="set" role="switch" aria-checked="' + !!(X.S.bell && N.instant) + '" data-a="bell"><span>Notifications<small>When someone invites or challenges you</small></span><i class="tog"></i></button>' : '');
 }
-function priv() { return '<h3>Private groups</h3>' + groups().filter(function (g) { return g.id !== CIRCLE.id; }).map(function (g) { var l = net()[g.id] || {}; return '<button class="item" data-a="group ' + g.id + '"><span class="stackf">' + Object.keys(l).slice(0, 3).map(function (k) { return face(l[k].who); }).join('') + '</span><span class="sp"><h3>' + esc(g.name) + '</h3><span class="soft small">' + count(g) + ' camper' + (count(g) === 1 ? '' : 's') + '</span></span>' + IC.next + '</button>'; }).join('') + '<p class="soft small">Optional. A separate ranking for just the people you choose.</p><button class="btn" data-a="newgroup">Start a private group</button>'; }
+function priv() { return '<h3>Your family groups</h3>' + groups().filter(function (g) { return g.id !== CIRCLE.id; }).map(function (g) { var l = net()[g.id] || {}; return '<button class="item" data-a="group ' + g.id + '"><span class="stackf">' + Object.keys(l).slice(0, 3).map(function (k) { return face(l[k].who); }).join('') + '</span><span class="sp"><h3>' + esc(g.name) + '</h3><span class="soft small">' + count(g) + ' camper' + (count(g) === 1 ? '' : 's') + '</span></span>' + IC.next + '</button>'; }).join('') + '<p class="soft small">A private ranking and shared camp, just for the people you invite.</p><button class="btn" data-a="newgroup">Start a family group</button><button class="btn" data-a="joingroup">I was sent an invite link</button>'; }
 var TABS = [['c', 'Week'], ['t', 'Daily'], ['bt', 'Boss'], ['z', 'Blitz'], ['h', 'Hike']];
 function page(top) {
   var g = find(openId); if (!g) return '<div class="wrap">' + top('Group') + '<button class="btn" data-a="tab family">Back to Family</button></div>';
@@ -191,10 +224,11 @@ function page(top) {
     '<div class="board-list">' + all.map(function (p) { var v = val(p); return '<div' + (p.pid === me ? ' class="self"' : '') + '><b class="rank">' + (v ? ++rank : '') + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + (p.pid === me ? ' <span class="soft small">you</span>' : '') + (tab === 'bt' && v && p.bs ? ' <span class="soft small">gentle</span>' : '') + '</span><b>' + (v ? time ? fmt(v) : v : '–') + '</b>' + (p.pid === me ? '' : '<button class="icon" data-a="gwho ' + p.pid + '" aria-label="Challenge or cheer ' + esc(p.name) + '">' + IC.next + '</button>') + '</div>'; }).join('') + '</div>' +
     (X.R.fam.campG === g.id ? '<p class="soft small">This group helps build your camp.</p>' : '<button class="btn" data-a="gcamp">Build my camp with this group</button>') + '<button class="btn" data-a="gleave">Leave this group</button></div>';
 }
+function mineToo(id) { return groups().filter(function (h) { return h.id !== CIRCLE.id && !(net()[h.id] || {})[id]; }); } // my groups this person isn't in
 function poke(id) {
   var g = find(openId), p = (net()[g.id] || {})[id]; if (!p) return; var l = X.F.lastSolved();
-  X.sheet('<div class="center col">' + face(p.who, 'huge') + '<h2>' + esc(p.name) + '</h2></div><div class="cheers">' + CHEERS.map(function (c, i) { return '<button data-a="c ' + i + '" aria-label="Send ' + c + '">' + c + '</button>'; }).join('') + '</div><h3>Challenge ' + esc(p.name) + '</h3>' + (l.length ? '<p class="soft small">Pick a board you’ve solved. They race your time.</p>' + l.slice(0, 4).map(function (s, i) { return '<button class="item" data-a="d ' + i + '"><span class="sp"><h3>' + s.p.title + '</h3><span class="soft small">' + X.size(s.p) + '</span></span><b>' + fmt(X.F.total(s)) + '</b></button>'; }).join('') : '<p class="soft">Solve a board first, then send it from here.</p>') + '<button class="btn" data-a="hide">Hide ' + esc(p.name) + '</button><button class="btn" data-a="x">Close</button>',
-    { hide: function () { X.S.hide[id] = 1; X.save(); X.hide(); X.show('group'); X.toast(p.name + ' is hidden from you.'); }, x: X.hide, c: function (i) { mail(g.id, id, { k: 'cheer', i: +i }).then(function () { X.toast(CHEERS[i] + ' sent'); }, function () { X.toast('Couldn’t send. Check your connection.'); }); }, d: function (i) { X.hide(); mail(g.id, id, { k: 'dare', c: X.F.dareCode(l[i]) }).then(function () { X.toast('Challenge sent to ' + p.name + '.'); }, function () { X.toast('Couldn’t send. Check your connection.'); }); } });
+  X.sheet('<div class="center col">' + face(p.who, 'huge') + '<h2>' + esc(p.name) + '</h2></div><div class="cheers">' + CHEERS.map(function (c, i) { return '<button data-a="c ' + i + '" aria-label="Send ' + c + '">' + c + '</button>'; }).join('') + '</div><h3>Challenge ' + esc(p.name) + '</h3>' + (l.length ? '<p class="soft small">Pick a board you’ve solved. They race your time.</p>' + l.slice(0, 4).map(function (s, i) { return '<button class="item" data-a="d ' + i + '"><span class="sp"><h3>' + s.p.title + '</h3><span class="soft small">' + X.size(s.p) + '</span></span><b>' + fmt(X.F.total(s)) + '</b></button>'; }).join('') : '<p class="soft">Solve a board first, then send it from here.</p>') + (p.pk ? mineToo(id).map(function (h, i) { return '<button class="btn" data-a="g ' + i + '"' + (asked[h.id + id] ? ' disabled' : '') + '>' + (asked[h.id + id] ? 'Invited to ' : 'Invite to ') + esc(h.name) + '</button>'; }).join('') : '') + '<button class="btn" data-a="hide">Hide ' + esc(p.name) + '</button><button class="btn" data-a="x">Close</button>',
+    { g: function (i, b) { b.disabled = true; sendInvite(mineToo(id)[i], { p: p, via: g.id }); }, hide: function () { X.S.hide[id] = 1; X.save(); X.hide(); X.show('group'); X.toast(p.name + ' is hidden from you.'); }, x: X.hide, c: function (i) { mail(g.id, id, { k: 'cheer', i: +i }).then(function () { X.toast(CHEERS[i] + ' sent'); }, function () { X.toast('Couldn’t send. Check your connection.'); }); }, d: function (i) { X.hide(); mail(g.id, id, { k: 'dare', c: X.F.dareCode(l[i]) }).then(function () { X.toast('Challenge sent to ' + p.name + '.'); }, function () { X.toast('Couldn’t send. Check your connection.'); }); } });
 }
 function together() {
   var g = find(openId), others = shown(net()[g.id] || {}).filter(function (p) { return p.pid !== pid(); }).sort(function (a, b) { return b.at - a.at; }).slice(0, 24).map(function (p) { return p.pid; }); if (!others.length) return X.toast('Invite someone to the group first.'); var on = {};
@@ -255,5 +289,5 @@ function wire(gid) {
   };
   return W;
 }
-return { CIRCLE: CIRCLE, connect: connect, connected: connected, priv: priv, race: function () { openId = CIRCLE.id; together(); }, welcome: welcome, ask: ask, compare: compare, rank: rank, bell: bell, section: section, page: page, create: create, join: join, parse: parse, invite: invite, leave: drop, open: function (id) { openId = id; X.show('group'); sync(); }, setTab: function (t) { tab = t; }, poke: poke, together: together, inbox: openMail, answer: answer, people: people, campCount: campCount, dirty: dirty, sync: sync, build: function () { X.R.fam.campG = openId; X.save(); X.toast('This group now builds your camp.'); }, count: function () { return (X.S.inbox || []).length; }, code: code, get state() { return state; } };
+return { offer: function (i) { if (X.S.invites[i]) offer(X.S.invites[i]); }, CIRCLE: CIRCLE, connect: connect, connected: connected, priv: priv, race: function () { openId = CIRCLE.id; together(); }, welcome: welcome, ask: ask, compare: compare, rank: rank, bell: bell, section: section, page: page, create: create, join: join, parse: parse, invite: invite, leave: drop, open: function (id) { openId = id; X.show('group'); sync(); }, setTab: function (t) { tab = t; }, poke: poke, together: together, inbox: openMail, answer: answer, people: people, campCount: campCount, dirty: dirty, sync: sync, build: function () { X.R.fam.campG = openId; X.save(); X.toast('This group now builds your camp.'); }, count: function () { return (X.S.inbox || []).length + (X.S.invites || []).length; }, code: code, get state() { return state; } };
 };
