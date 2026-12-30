@@ -1,5 +1,5 @@
-number=17
-version=3.9.1
+number=18
+version=4.0
 needs=2
-sha256=f9bcb482f30bb8e2e762abb06a6818450f183a7603fd0ca9443cdab419f30e69
-notes=Smaller fog that lifts between banks and stays out of the middle. Tap a cloud to blow it away.
+sha256=ca9d6f415be8c56496b072f03f31a295b781c1debbe878f1dfbb4d691b13b08b
+notes=New players get a proper tutorial: two guided boards and a tour of camp. Finish a daily and go straight to the last one you missed. Share the game without sending an invite. The background notification is off unless you want instant alerts. Sound plays whenever your media volume is up.
