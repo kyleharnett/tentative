@@ -208,3 +208,8 @@ nav button{position:relative}nav .dot{right:22%;top:4px;width:15px;height:15px;b
 #tour{position:fixed;inset:0;z-index:60}#tour .hole{position:absolute;border-radius:18px;box-shadow:0 0 0 9999px #0B1B26B8,0 0 0 4px #FFC24A inset;pointer-events:none;transition:all .3s}.tourtip{position:absolute;left:16px;right:16px;max-width:460px;margin:0 auto}
 .tools.two{grid-template-columns:repeat(2,1fr)}
 .btn small{display:block;font-size:13px;font-weight:500;opacity:.85}
+.sky .playing::before{background-image:linear-gradient(var(--s0),var(--s1) 55%,var(--s2)),url(img/bg_day.webp)}.sky.night .playing::before{background-image:linear-gradient(var(--s0),var(--s1) 55%,var(--s2)),url(img/bg_night.webp)}
+.skyp{width:76px;height:56px;border-radius:12px;box-shadow:0 3px 8px var(--shade);display:block}.dim .skyp,.dim .fr,.dim .mk,.dim .face{opacity:.5}
+.plus{font-style:normal;font-weight:800;color:var(--ok,#1C8A55);margin-left:12px;display:inline-block;animation:plusin .35s cubic-bezier(.3,1.6,.5,1)}.night .plus{color:#7FE0A8}@keyframes plusin{from{transform:scale(.3);opacity:0}}
+.prize{display:flex;align-items:center;justify-content:center;gap:14px;background:var(--card);border-radius:18px;padding:8px 18px;min-height:84px}.prize>.tent{width:88px;margin:-6px 0}.prize>.face{width:72px;height:72px}.prize span b{display:block}.prize small{color:var(--soft)}
+.won1{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px;font-weight:600;line-height:1.2;padding:8px 4px;justify-content:flex-end}

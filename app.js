@@ -9,8 +9,8 @@ var REVIVE = 5, HINTCOST = 3;
 /* ---------- saved data ---------- */
 function fresh() {
   return {
-    seen: false, trail: {}, daily: {}, season: {}, best: {}, games: {}, last: {}, boss: {}, weekly: {}, feat: {}, badges: {}, groups: [], pid: '', inbox: [], circle: 0, hide: {}, mine: [], bell: 0, live: 0, sk: '', invites: [], train: {}, trainAt: {}, tut: 0, blitz: 0, burst: 0, fuse: 0, dash: 0, hike: 0, skip: 1, hints: 5, mallow: 10,
-    own: { tent: ['ridge'], pal: ['meadow'], fx: ['fireflies'], hat: ['none'], mark: ['x'], frame: ['timber'] }, use: { tent: 'ridge', pal: 'meadow', fx: 'fireflies', hat: 'none', mark: 'x', frame: 'timber' },
+    seen: false, trail: {}, daily: {}, season: {}, best: {}, games: {}, last: {}, boss: {}, weekly: {}, feat: {}, badges: {}, groups: [], pid: '', inbox: [], circle: 0, hide: {}, mine: [], bell: 0, live: 0, sk: '', invites: [], train: {}, trainAt: {}, tut: 0, saver: 0, blitz: 0, burst: 0, fuse: 0, dash: 0, hike: 0, skip: 1, hints: 5, mallow: 10,
+    own: { tent: ['ridge'], pal: ['meadow'], fx: ['fireflies'], hat: ['none'], mark: ['x'], frame: ['timber'], sky: ['none'] }, use: { tent: 'ridge', pal: 'meadow', fx: 'fireflies', hat: 'none', mark: 'x', frame: 'timber', sky: 'none' },
     st: { solved: 0, flawless: 0, streak: 0, longest: 0, last: '' }, week: { k: '', n: 0 }, wild: { E: 0, N: 0, H: 0, U: 0 }, made: {},
     set: { manual: 2, voice: true, auto: false, clash: true, timer: true, contrast: false, theme: 'auto', sfx: true, tunes: true, buzz: 2, nolives: false, expert: false, tapx: false }
   };
@@ -47,7 +47,8 @@ var FIRST = '2026-01-05';
 var MONTHS = 'January February March April May June July August September October November December'.split(' ');
 function nice(k) { var d = day(k); return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate(); }
 function fmt(s) { return ((s / 60) | 0) + ':' + pad(s % 60); }
-function streak() { return S.st.last === today() || S.st.last === shift(today(), -1) ? S.st.streak : 0; }
+function saved(t) { return S.saver > 0 && S.st.last === shift(t, -2); } // one missed day, covered by a streak saver
+function streak() { return S.st.last === today() || S.st.last === shift(today(), -1) || saved(today()) ? S.st.streak : 0; }
 
 /* ---------- puzzles ---------- */
 function flip(s, k) { // one of the 8 turns/mirrors of a square board
@@ -122,7 +123,7 @@ function snd(k) {
 
 /* ---------- theme, toast, sheets ---------- */
 function isNight() { return S.set.theme === 'night' || (S.set.theme === 'auto' && (N ? N.night() : matchMedia('(prefers-color-scheme:dark)').matches)); }
-function theme() { var n = isNight(); document.documentElement.className = n ? 'night' : ''; try { N && N.bars(n); } catch (e) {} }
+function theme() { var n = isNight(); var h = document.documentElement, k = SKIES[S.use.sky]; h.className = (n ? 'night' : '') + (k && k.d ? ' sky' : ''); if (k && k.d) k[n ? 'n' : 'd'].forEach(function (c, i) { h.style.setProperty('--s' + i, c + 'D0'); }); try { N && N.bars(n); } catch (e) {} }
 var tt; function toast(m) { var t = $('#toast'); t.textContent = m; t.className = 'on'; clearTimeout(tt); tt = setTimeout(function () { t.className = ''; }, 2600); }
 var sheetClose = null, sheetBack = null;
 function sheet(html, acts, onClose, locked) {
@@ -146,6 +147,7 @@ function show(v) {
   nav.innerHTML = TABS.map(function (t) { return '<button data-a="tab ' + t[0] + '"' + (v === t[0] || (v === 'pack' && t[0] === 'shop') ? ' aria-current="page"' : '') + '>' + (NAVIMG[t[0]] ? img(NAVIMG[t[0]]) : critter(F.me() ? F.me().who : 'bear') + (On && On.count() ? '<i class="dot" aria-label="new"></i>' : '')) + t[1] + '</button>'; }).join('');
   bind(nav, { tab: function (t) { calMonth = null; show(t); } });
   app.innerHTML = screens[v](); app.scrollTop = 0; bind(app, acts);
+  if (v === 'camp' && S.seen) setTimeout(function () { Q.claim(); }, 700);
   if (v === 'camp' && !S.seen) setTimeout(function () { Tut.hello(); }, 500);
   if (v === 'shop') Sh.mount(); if (v === 'camp') { var pic = $('.scene'), go = function () { if ($('.alive')) Live.camp($('.alive'), pic, isNight(), Ex.newYear()); }; if (pic.complete) go(); else pic.onload = go; var st = stage(), was = R.fam.shown; if (was === undefined || was > st) R.fam.shown = st; else if (was < st) { R.fam.shown = st; save(); setTimeout(function () { if (view === 'camp' && !G && veil.hidden && !Q.cut) Q.reveal(was, st); }, 500); } } else Live.stop();
   music(); Ex.check(); if (v === 'camp') Ex.gift(); if (v === 'family') On.sync(); if (v === 'camp') setTimeout(On.welcome, 900);
@@ -155,7 +157,7 @@ function re() { var y = app.scrollTop; app.innerHTML = screens[view](); app.scro
 var acts = {
   play: function (id) { play(id); }, train: function (i) { Tr.start(i); }, lesson: function () { lesson(); }, settings: function () { settings(); }, tab: function (t) { show(t); }, guide: function () { guide(); }, how: function () { how(); }, wild: wild, boss: function (i) { Q.meet(+i); }, weekly: function () { Q.weekly(); }, shopcat: function (c) { Sh.cat(c); }, pick: function (v) { Sh.pick(v); }, buy: function () { Sh.buy(); }, group: function (id) { On.open(id); }, newgroup: function () { On.create(); }, circle: function () { On.connect(); }, invited: function (i) { On.offer(+i); }, race: function () { On.race(); }, maker: function () { Mo.maker(); }, story: function () { Mo.story(); }, bell: function () { On.bell(); }, live: function () { On.live(); }, tellgame: tellGame, newapp: function () { On.newApp(); }, joingroup: function () { On.join(); }, ginvite: function () { On.invite(); }, gleave: function () { On.leave(); }, gplay: function () { On.together(); }, gwho: function (id) { On.poke(id); }, gcamp: function () { On.build(); re(); }, gtab: function (t) { On.setTab(t); re(); }, inbox: function (i) { On.inbox(+i); }, invite: function () { send(Ex.invite()); }, badge: function (i) { Ex.tell(+i); }, mode: function (k) { Q.mode(k); }, soft: function (v) { Q.soft(v); var y = app.scrollTop; app.innerHTML = screens.quest(); app.scrollTop = y; }, leap: skipAhead, lesson: function () { lesson(); },
   month: function (d) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +d, 1); var y = app.scrollTop; app.innerHTML = screens.daily(); app.scrollTop = y; },
-  hints: function () { buyHint(); re(); },
+  hints: function () { buyHint(); re(); }, hintpack: function () { Sh.pack(); }, saver: function () { Sh.saver(); },
   who: function (id) { F.pick(+id); }, add: function () { F.person(); }, me: function () { F.person(F.me()); }, duel: function () { F.duelSetup(); }, wifi: function () { F.wifi(); }, dare: function () { F.dare(); }, open: function () { F.openCode(); }, note: function () { F.note(); }, unshare: function () { F.unshare(); }
 };
 function purse() { return '<button class="purse" data-a="tab shop" aria-label="' + S.mallow + ' marshmallows. Open the store">' + MALLOW + ' ' + S.mallow + '</button>'; }
@@ -323,7 +325,7 @@ function conflicts() { var o = {}, t = tents(); t.forEach(function (a) { t.forEa
 function tents() { var o = []; G.b.forEach(function (v, c) { if (v === 2) o.push(c); }); return o; }
 function hud() {
   var l = $('.lights'); if (!l) return;
-  l.innerHTML = G.race && G.race.lamps !== undefined ? [0, 1, 2].map(function (i) { return lantern(G.race.lamps > i); }).join('') : G.race ? '<span class="soft">' + tents().length + ' of ' + G.n + ' tents</span>' : G.free ? '<span class="soft">' + tents().length + ' of ' + G.n + ' tents</span>' : lantern(G.lives > 0) + lantern(G.lives > 1) + lantern(G.lives > 2);
+  l.innerHTML = G.race && G.race.lamps !== undefined ? [0, 1, 2, 3, 4].slice(0, Math.max(3, G.race.lamps)).map(function (i) { return lantern(G.race.lamps > i); }).join('') : G.race ? '<span class="soft">' + tents().length + ' of ' + G.n + ' tents</span>' : G.free ? '<span class="soft">' + tents().length + ' of ' + G.n + ' tents</span>' : lantern(G.lives > 0) + lantern(G.lives > 1) + lantern(G.lives > 2);
   l.setAttribute('role', 'img'); l.setAttribute('aria-label', G.free || G.race ? tents().length + ' of ' + G.n + ' tents' : G.lives + ' of 3 lanterns lit');
   $('.clock').textContent = G.race && G.race.q ? Q.clock(G) : S.set.timer || G.race ? fmt(G.time) : '';
 }
@@ -458,7 +460,7 @@ function win() {
     first = !S.daily[id[1]];
     if (first) {
       S.daily[id[1]] = { t: g.time, m: g.miss }; got += 2;
-      if (id[1] === t) { S.st.streak = S.st.last === shift(t, -1) ? S.st.streak + 1 : 1; S.st.last = t; S.st.longest = Math.max(S.st.longest, S.st.streak); notes.push(S.st.streak + '-day streak'); if (S.st.streak % 7 === 0) hints += 2; }
+      if (id[1] === t) { var sv1 = saved(t); if (sv1) { S.saver--; notes.push('Your streak saver covered yesterday'); } S.st.streak = sv1 || S.st.last === shift(t, -1) ? S.st.streak + 1 : 1; S.st.last = t; S.st.longest = Math.max(S.st.longest, S.st.streak); notes.push(S.st.streak + '-day streak'); if (S.st.streak % 7 === 0) hints += 2; }
       var d = day(id[1]); if (badge(d.getFullYear(), d.getMonth()) === 20) { notes.push(MONTHS[d.getMonth()] + ' badge earned'); got += 10; }
     }
   }
@@ -537,7 +539,7 @@ var F = Family({
 });
 function enter() { if (G) leave(); F.D = null; nav.hidden = true; document.body.className = 'playing'; }
 var Mo = More({ esc: esc, fmt: fmt, img: img, sheet: sheet, hide: hide, toast: toast, bind: bind, snd: snd, save: save, show: show, play: play, celebrate: celebrate, send: send, look: look, stage: stage, monday: monday, bosses: function () { return Q.BOSSES.length; }, DNAME: DNAME, F: F, enter: enter, home: function () { return Ex.HOME; }, get S() { return S; } });
-var Sh = Shop({ esc: esc, img: img, sheet: sheet, hide: hide, toast: toast, snd: snd, save: save, celebrate: celebrate, purse: purse, top: top, look: look, puzzle: puzzle, F: F, buyHint: buyHint, HINTCOST: HINTCOST, re: re, get S() { return S; } });
+var Sh = Shop({ theme: theme, boss: function (k) { return Q.name(k); }, esc: esc, img: img, sheet: sheet, hide: hide, toast: toast, snd: snd, save: save, celebrate: celebrate, purse: purse, top: top, look: look, puzzle: puzzle, F: F, buyHint: buyHint, HINTCOST: HINTCOST, re: re, get S() { return S; } });
 var Tr = Train({ img: img, sheet: sheet, hide: hide, snd: snd, save: save, show: show, play: play, celebrate: celebrate, find: find, foot: foot, RAW: RAW, redraw: function () { drawAll(); hud(); }, get G() { return G; }, get S() { return S; } });
 var Tut = Tutorial({ img: img, esc: esc, sheet: sheet, hide: hide, snd: snd, save: save, show: show, play: play, celebrate: celebrate, hint: hint, say: say, foot: foot, RAW: RAW, level: nextLevel, name: function () { return F.me() ? F.me().name : ''; }, idle: function () { return TENTATIVE.idle(); }, atCamp: function () { return view === 'camp'; }, redraw: function () { drawAll(); hud(); }, get G() { return G; }, get S() { return S; } });
 var On = Online({
@@ -546,7 +548,7 @@ var On = Online({
   get G() { return G; }, get S() { return S; }, get R() { return R; }
 });
 var Ex = Extras({ idle: function () { return view === 'camp' && !G && !F.D && veil.hidden && !Q.cut && !Tut.on; }, key: today, N: N, esc: esc, img: img, snd: snd, save: save, toast: toast, sheet: sheet, hide: hide, close: function () { if (sheetClose) sheetClose(); }, F: F, get S() { return S; }, get R() { return R; } });
-var Q = Quest({
+var Q = Quest({ pic: function (k, j) { return Sh.pic(k, j); }, idle: function () { return view === 'camp' && TENTATIVE.idle(); }, atCamp: function () { return view === 'camp' && !G; },
   win: win, music: music, monday: monday, F: F, home: function () { return Ex.HOME; }, send: send, answer: function (f, c) { return On.answer(f, c); }, sendDare: function (t, c) { return On.sendDare(t, c); }, challenge: function (c, w, t) { On.challenge(c, w, t); }, champs: function (k) { return On.champs(k); }, img: img, esc: esc, fmt: fmt, sheet: sheet, hide: hide, toast: toast, snd: snd, talk: function (b, t) { Au.say(b, t); }, hush: function () { Au.hush(); }, voice: function (b) { if (S.set.voice) Au.voice(b); }, paint: function () { G.paint(); drawAll(); }, celebrate: celebrate, countCamp: countCamp, stage: stage, save: save, show: show, play: play, RAW: RAW, tents: tents, say: say, foot: foot, redraw: function () { drawAll(); hud(); },
   get G() { return G; }, get S() { return S; }, get R() { return R; }
 });
