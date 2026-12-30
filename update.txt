@@ -1,5 +1,5 @@
-number=14
-version=3.7
+number=15
+version=3.8
 needs=2
-sha256=de999bbd11254299fd1a075a371e8d0cc0efe5156d6b208ab54a3cac57e37e2b
-notes=25 bosses to beat, each with their own voice, tricks and terrible jokes. Pack is now the Store, where your marshmallows buy things: new tents, hats, frames, marks and more. Joining races is far sturdier. You stay in even if your phone locks or you switch apps. Auto-fill is off for everyone. You can turn it on for solo boards in Settings.
+sha256=1496490ee2596131e965eebbbe047032a68c88a639a8b4abc885bb8f5d21c8aa
+notes=Family groups now have invites inside the game. Pick a person, tap Invite, and they tap Join. Downloading the game on Android is easier too.
