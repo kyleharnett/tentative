@@ -1,5 +1,5 @@
-number=16
-version=3.9
+number=17
+version=3.9.1
 needs=2
-sha256=f572d5efe83160976e9f76845f672e71e3d1e1b6d4bb14d7d93dffa27abfecd8
-notes=Training camp teaches all ten techniques, one at a time. New timed games: Sixty Seconds, Short Fuse, Three-Board Dash and Blitz, with challenges on the very same boards. Bosses have livelier, softer voices that take their time.
+sha256=f9bcb482f30bb8e2e762abb06a6818450f183a7603fd0ca9443cdab419f30e69
+notes=Smaller fog that lifts between banks and stays out of the middle. Tap a cloud to blow it away.
