@@ -1,5 +1,5 @@
-number=18
-version=4.0
+number=19
+version=4.1
 needs=2
-sha256=ca9d6f415be8c56496b072f03f31a295b781c1debbe878f1dfbb4d691b13b08b
-notes=New players get a proper tutorial: two guided boards and a tour of camp. Finish a daily and go straight to the last one you missed. Share the game without sending an invite. The background notification is off unless you want instant alerts. Sound plays whenever your media volume is up.
+sha256=63108ec1ec63272587b630fcdbf7c5416193863a70be71db2b523f406637e195
+notes=Every boss now leaves a prize you can’t buy, and the ones you’ve beaten owe you theirs. The Store has twice as much, with new tents, hats and skies. Clean boards win back time in Blitz. Long Hike hands you a lantern every third board.
