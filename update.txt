@@ -1,5 +1,5 @@
-number=20
-version=4.2
+number=21
+version=4.3
 needs=2
-sha256=48c27ddb953ccb6f132684b29822579c0f3de5661fd4d9f68fd2e56bed839452
-notes=New Year’s Bash opens at midnight on New Year’s Eve, with a live countdown at Camp. Eighteen animals to be, and any boss you beat at full strength. See how many people play, and add them as friends. Special events now sit together near the top of Camp.
+sha256=b545c083c1c2040382be85fe4cb77fb64448dfe0e8d750b7f0832406812d82d4
+notes=Something is living in the Deep Woods. Five Legends, much harder than anything at camp, and they only come out once you’ve earned it. Look under Adventures to see what it takes. Each one has a trick you’ve never seen and a prize you can’t buy.
