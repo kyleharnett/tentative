@@ -21,7 +21,7 @@ var BADGES = [
   ['posse', 'Trail legend', 'Beat 12 bosses', 'boss_captain', function () { return Object.keys(X.S.boss || {}).length >= 12; }],
   ['granny', 'Granny’s favourite', 'Beat Granny Grizz', 'boss_granny', function () { return boss('granny'); }],
   ['alpha', 'Leader of the pack', 'Beat The Alpha', 'hat_wolf', function () { return boss('alpha'); }],
-  ['legends', 'Keeper of the Deep Woods', 'Beat all five Legends', 'tent_haunted', function () { return ['alpha', 'moth', 'deep', 'hollow', 'last'].every(boss); }],
+  ['legends', 'Keeper of the Deep Woods', 'Beat all ten Legends', 'tent_haunted', function () { return LEGENDS.every(function (b) { return boss(b.k); }); }],
   ['team', 'Better together', 'Beat a boss as a team', 'boss_moose', function () { return f('team'); }],
   ['maker', 'Map maker', 'Make a board that works', 'p_map', function () { return f('maker'); }],
   ['goal', 'All together', 'Help reach a weekly group goal', 'p_cal', function () { return f('goal'); }],

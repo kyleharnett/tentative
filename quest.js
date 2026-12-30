@@ -55,7 +55,7 @@ var OLD = [
 ];
 var SAY = { steal: 'swipes a ✕ every 12 seconds', fog: 'brings drifting fog', dark: 'turns out the lights', charge: 'is on the way to your camp', leaf: 'buries squares in leaves', ice: 'freezes squares solid', flip: 'turns the board upside down', paint: 'keeps changing the colours' };
 var TIP = { steal: 'One of your ✕ marks gets swiped every 12 seconds.', fog: 'Fog rolls in, then lifts for a few seconds. Tap a cloud to blow it away.', dark: 'You can only see near your last tap and around your tents.', charge: 'Finish before time runs out. A mistake costs 20 seconds.', leaf: 'Leaves keep landing on the board. Tap one to brush it off.', ice: 'Frozen squares can’t be touched until they thaw.', flip: 'The board turns upside down every 16 seconds.', paint: 'The patches change colour every 12 seconds. Their shapes stay put.', all: 'Three boards, one set of lanterns, and a new pair of tricks each time.',
-  stalk: 'Eyes on the board! Tap them before he pounces.', dim: 'Your light is shrinking. Tap a firefly to fill it up.', tide: 'The water is rising. Pitching a tent pushes it back.', roots: 'Tap a root to cut it.', forget: 'The patches will fade. Remember them.' };
+  stalk: 'Eyes on the board! Tap them before he pounces.', dim: 'Your light is shrinking. Tap a firefly to fill it up.', tide: 'The water is rising. Pitching a tent pushes it back.', roots: 'Tap a root to cut it.', forget: 'The patches will fade. Remember them.', thief: 'Crows are after your tents. Tap them off.', web: 'Tap the spider to drive her off. Tap a web twice.', decoy: 'Some of these tents are fake. Tap them down.', watch: 'When the whistle blows, get ready to freeze.', freeze: 'Keep marking. If you stop, the board ices over.' };
 var BOSSES = OLD.concat(CAST.map(function (c) {
   var l = c[10], t = c[3].split(' '), b = { k: c[0], name: c[1], what: c[2], trick: t.indexOf('charge') >= 0 ? 'charge' : t[0], tricks: t, tip: t.map(function (x) { return TIP[x]; }).join(' '), full: c[4].split(' '), soft: c[5].split(' '), time: c[6] || null, bg: c[7], song: c[8], pace: c[9],
     open: [['', l[0], '', c[7] === 'night' ? 'dark' : 'shake'], ['boss', l[1]], ['me', l[2]]], end: [['boss', l[3]], ['me', l[4]]], jeer: l[5], taunt: l[6], good: l[7], lose: l[8] };
@@ -255,7 +255,7 @@ function mistake() { // returns extra text for the message line
 function bonus(r, t) { r.plusText = t; r.plusAt = Date.now(); X.snd('coin'); strip(); }
 function extra(r) { return r.plusAt && Date.now() - r.plusAt < 3000 ? '<em class="gain">' + r.plusText + '</em>' : ''; }
 function solved(g) {
-  var r = g.race; if (r.team) sync(); X.S.st.solved++; if (!g.miss) X.S.st.flawless++; X.countCamp(); r.at++; X.save(); $('.board').classList.add('won'); [].forEach.call(document.querySelectorAll('.fog,.gloom,.cover,.stalk,.firefly,.water,.roots,.blank'), function (e) { e.remove(); }); light = null; stripSafe(r);
+  var r = g.race; if (r.team) sync(); X.S.st.solved++; if (!g.miss) X.S.st.flawless++; X.countCamp(); r.at++; X.save(); $('.board').classList.add('won'); [].forEach.call(document.querySelectorAll('.fog,.gloom,.cover,.stalk,.firefly,.water,.roots,.blank,.crow,.spider,.crust,.fake,.glare'), function (e) { e.remove(); }); light = null; stripSafe(r);
   if (r.kind === 'blitz') { r.run = g.miss ? 0 : (r.run || 0) + 1; if (r.run) { r.plus = r.run % 3 ? 5 : 15; r.left += r.plus; bonus(r, '+' + r.plus + ' seconds'); } }
   if (r.kind === 'hike' && r.at % 3 === 0 && r.lamps < 5) { r.lamps++; X.redraw(); bonus(r, 'Lantern found!'); }
   if (r.game && r.at === r.game.boards) return wait(500, function () { if (X.G === g) finish(r); });
@@ -285,17 +285,17 @@ function beatFull() { return BOSSES.filter(function (b) { return wins()[b.k] ===
 function tasks(b) { // what has to be done before this one will show itself
   var n = b.need, l = [], S = X.S; if (n.after) { var p = LEGENDS.filter(function (x) { return x.k === n.after; })[0]; l.push(['Beat ' + (opened2(p) || wins()[p.k] ? p.name : 'the one before'), wins()[p.k] ? 1 : 0, 1]); }
   l.push([n.full === 25 ? 'Beat all 25 bosses at full strength' : 'Beat ' + n.full + ' bosses at full strength', beatFull(), n.full]); if (n.solved) l.push(['Solve ' + n.solved + ' boards', S.st.solved, n.solved]); if (n.daily) l.push(['Solve ' + n.daily + ' dailies', Object.keys(S.daily).length, n.daily]);
-  if (n.hike) l.push(['Clear ' + n.hike + ' boards in one Long Hike', S.hike || 0, n.hike]); if (n.train) l.push(['Learn all ten techniques in Training camp', Object.keys(S.train || {}).length, n.train]); return l;
+  if (n.hike) l.push(['Clear ' + n.hike + ' boards in one Long Hike', S.hike || 0, n.hike]); if (n.blitz) l.push(['Clear ' + n.blitz + ' boards in one Blitz', S.blitz || 0, n.blitz]); if (n.bounty) l.push(['Beat a boss that’s wanted this week', S.feat.week ? 1 : 0, 1]); if (n.flawless) l.push(['Solve ' + n.flawless + ' boards with no mistakes', S.st.flawless || 0, n.flawless]); if (n.train) l.push(['Learn all ten techniques in Training camp', Object.keys(S.train || {}).length, n.train]); return l;
 }
 function opened2(b) { return !!wins()[b.k] || tasks(b).every(function (t) { return t[1] >= t[2]; }); }
 function lurking() { return LEGENDS.filter(function (b) { return !wins()[b.k]; })[0]; }
-function after(b) { var n = lurking(); return !n ? 'All five Legends are at rest. The Deep Woods are yours.' : n.hint; }
+function after(b) { var n = lurking(); return !n ? 'All ten Legends are at rest. The Deep Woods are yours.' : n.hint; }
 function card() { // the way in, from Adventures and Camp
   var n = lurking(), t = n && tasks(n), ready = n && opened2(n), d = t && t.filter(function (x) { return x[1] >= x[2]; }).length;
-  return '<button class="item dread" data-a="tab legends"><span class="pic">' + (n ? '<span class="lurk' + (ready ? ' out' : '') + '">' + X.img('boss_' + n.k) + '</span>' : X.img('tent_haunted_lit')) + '</span><span class="sp"><h3>' + (ready ? n.name + ' is waiting' : 'The Deep Woods') + '</h3><span class="small">' + (n ? ready ? 'You’ve earned this fight' : n.hint + ' ' + d + ' of ' + t.length + ' steps done' : 'All five Legends beaten') + '</span></span>' + IC.next + '</button>';
+  return '<button class="item dread" data-a="tab legends"><span class="pic">' + (n ? '<span class="lurk' + (ready ? ' out' : '') + '">' + X.img('boss_' + n.k) + '</span>' : X.img('tent_haunted_lit')) + '</span><span class="sp"><h3>' + (ready ? n.name + ' is waiting' : 'The Deep Woods') + '</h3><span class="small">' + (n ? ready ? 'You’ve earned this fight' : n.hint + ' ' + d + ' of ' + t.length + ' steps done' : 'All ten Legends beaten') + '</span></span>' + IC.next + '</button>';
 }
 function legendsPage(top) {
-  var h = '<div class="wrap"><button class="btn slim" data-a="tab quest">' + IC.back + 'Adventures</button>' + top + '<p class="soft">Five Legends live past the last campsite. They only come out for campers who’ve earned it.</p>', now = lurking();
+  var h = '<div class="wrap"><button class="btn slim" data-a="tab quest">' + IC.back + 'Adventures</button>' + top + '<p class="soft">Ten Legends live past the last campsite. They only come out for campers who’ve earned it.</p>', now = lurking();
   LEGENDS.forEach(function (b, i) {
     var o = opened2(b), won = wins()[b.k], next = b === now; if (o) X.voice(b.k);
     h += '<div class="item flat dread legend">' + '<span class="lurk big' + (o ? ' out' : '') + '">' + X.img('boss_' + b.k) + (won ? '<i class="tick">' + X.img('p_trophy') + '</i>' : '') + '</span><div class="sp"><h3>' + (o ? b.name : '???') + '</h3><p class="small">' + (o ? b.what.charAt(0).toUpperCase() + b.what.slice(1) : b.hint) + '</p>' +
@@ -310,7 +310,8 @@ function omen() { // told once, at Camp, when a Legend has been earned
 }
 /* their tricks */
 function legendary(bd, r) { // at the start of a board
-  r.eyes = []; r.fly = null; r.wick = 3.6; r.wet = 0; r.low = true; r.root = []; bd.classList.remove('forgot'); var pl = document.querySelector('.playing'); if (pl) pl.classList.toggle('dreadful', !!(r.b && r.b.legend));
+  r.eyes = []; r.fly = null; r.wick = 3.6; r.wet = 0; r.low = true; r.root = []; r.crows = []; r.spid = null; r.crust = {}; r.fakes = []; r.look = 0; r.idle = 0; r.sig = ''; bd.classList.remove('forgot'); var pl = document.querySelector('.playing'); if (pl) pl.style.setProperty('--frost', 0); if (has(r, 'watch')) { var gl = document.createElement('div'); gl.className = 'glare'; gl.innerHTML = '<i></i><i></i>'; bd.appendChild(gl); }
+  if (pl) pl.classList.toggle('dreadful', !!(r.b && r.b.legend));
   if (has(r, 'tide')) { var w = document.createElement('div'); w.className = 'water'; w.style.height = 0; bd.appendChild(w); }
   if (has(r, 'roots')) { var v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('class', 'roots'); v.setAttribute('viewBox', '0 0 ' + X.G.n + ' ' + X.G.n); bd.appendChild(v); }
   if (has(r, 'forget')) { var f = document.createElement('div'); f.className = 'blank'; f.style.setProperty('--n', X.G.n); bd.insertBefore(f, X.G.cells[0]); }
@@ -330,10 +331,53 @@ function haunt(g, r) { // once a second
   }
   if (has(r, 'tide') && b > 2) { var t = (b - 3) % 26; if (t === 0) { r.low = !r.low; r.wet = 0; } if (t < 17 && t % 2 === 1) { r.wet = Math.min(Math.ceil(n * .56), r.wet + 1); if (r.wet === 2) X.snd('growl'); } if (t === 22) r.wet = 0; flood(r); }
   if (has(r, 'roots') && b > 3 && b % 3 === 0) { grow(g, r); }
+  haunt2(g, r);
   if (has(r, 'forget')) { var q = b % 15; if (q === 6) { $('.board').classList.add('forgot'); X.snd('creak'); } if (q === 12) $('.board').classList.remove('forgot'); }
+}
+var CROW = '<svg viewBox="0 0 48 48"><path d="M7 33c5 1 8-2 11-7 3-6 8-10 14-10 3 0 5 1 6 3l8 3-8 2c0 8-6 14-15 14-6 0-11-2-16-5z" fill="#14151D"/><path d="M18 27c5-1 10 0 14 4-5 4-11 4-16 1z" fill="#333A5C"/><circle cx="34" cy="20.500" r="2.200" fill="#FF2436"/><path d="M22 38l-2 6M27 38l1 6" stroke="#B08A3A" stroke-width="2.200" stroke-linecap="round"/></svg>',
+  SPID = '<svg viewBox="0 0 48 48"><g stroke="#140C18" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20 8 12 3 18M18 24 6 23 2 30M18 28 9 33 7 42M20 31l-5 8 1 7M30 20l10-8 5 6M30 24l12-1 4 7M30 28l9 5 2 9M28 31l5 8-1 7"/></g><ellipse cx="24" cy="30" rx="9" ry="10" fill="#1C141F"/><path d="M24 24l4 5-4 7-4-7z" fill="#C22A45"/><circle cx="24" cy="17" r="6.500" fill="#1C141F"/><g fill="#FF3355"><circle cx="21.500" cy="14.500" r="1.700"/><circle cx="26.500" cy="14.500" r="1.700"/><circle cx="19" cy="17.500" r="1.100"/><circle cx="29" cy="17.500" r="1.100"/></g></svg>',
+  WEB = '<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="1.300" opacity=".95"><path d="M20 20 1 1M20 20 39 1M20 20 1 39M20 20 39 39M20 20V0M20 20v20M20 20H0M20 20h20"/><path d="M20 13q-3 1-5 2-1 2-2 5 1 3 2 5 2 1 5 2 3-1 5-2 1-2 2-5-1-3-2-5-2-1-5-2zM20 6q-5 1-10 4-3 5-4 10 1 5 4 10 5 3 10 4 5-1 10-4 3-5 4-10-1-5-4-10-5-3-10-4z"/></svg>';
+function crust(r, c, kind) { if (r.crust[c]) return; var e = perch('crust ' + kind, c); e.innerHTML = kind === 'web' ? WEB : ''; r.crust[c] = { n: 2, e: e }; }
+function crusts(r) { return Object.keys(r.crust).length; }
+function free1(g, r) { var l = []; g.b.forEach(function (v, c) { if (v !== 2 && !covers(r)[c] && !r.crust[c] && !r.fakes.some(function (f) { return f.c === c; })) l.push(c); }); return l; }
+function vanish(e) { e.classList.add('fled'); setTimeout(function () { e.remove(); }, 380); }
+function haunt2(g, r) { // the later Legends, once a second
+  var n = g.n, b = r.beat;
+  if (has(r, 'thief')) {
+    r.crows.slice().forEach(function (w) { var age = b - w.at; w.el.dataset.age = age; if (age < 6) return; r.crows.splice(r.crows.indexOf(w), 1); w.el.classList.add('off'); setTimeout(function () { w.el.remove(); }, 900); if (g.b[w.c] !== 2) return; g.b[w.c] = 0; X.redraw(); X.snd('caw'); heckle('jeer'); X.say('A crow flew off with a tent! Pitch it again.'); });
+    if (b % 10 === 4) { var t = X.tents().filter(function (c) { return !r.crows.some(function (w) { return w.c === c; }); }); if (t.length) { var c = rnd(t), el = perch('crow', c); el.innerHTML = CROW; r.crows.push({ c: c, el: el, at: b }); X.snd('caw'); } }
+  }
+  if (has(r, 'web') && b > 3) {
+    var s = r.spid; if (!s) s = r.spid = { back: 4 };
+    if (!s.el && b >= s.back) { var e = free1(g, r).filter(function (c) { var x = c % n, y = c / n | 0; return !x || !y || x === n - 1 || y === n - 1; }); if (e.length) { s.c = s.was = rnd(e); s.el = perch('spider', s.c); s.el.innerHTML = SPID; X.snd('skitter'); } }
+    else if (s.el) { var y = s.c / n | 0, x = s.c % n, o = [[y - 1, x], [y + 1, x], [y, x - 1], [y, x + 1]].filter(function (q) { return q[0] >= 0 && q[1] >= 0 && q[0] < n && q[1] < n && g.b[q[0] * n + q[1]] !== 2; }).map(function (q) { return q[0] * n + q[1]; }), p = o.filter(function (c) { return c !== s.was; }), ate = p.filter(function (c) { return g.b[c] === 1; }), to = rnd(ate.length ? ate : p.length ? p : o.length ? o : [s.c]);
+      if (g.b[s.c] !== 2 && crusts(r) < g.P.N * .22 && (g.b[s.c] === 1 || Math.random() < .35)) { if (g.b[s.c] === 1) { g.b[s.c] = 0; X.redraw(); } crust(r, s.c, 'web'); }
+      s.was = s.c; s.c = to; s.moved = Date.now(); var q = g.cells[to]; s.el.style.left = q.offsetLeft + q.offsetWidth / 2 + 'px'; s.el.style.top = q.offsetTop + q.offsetHeight / 2 + 'px'; s.el.style.setProperty('--turn', (to - s.was === 1 ? 90 : to - s.was === -1 ? -90 : to > s.was ? 180 : 0) + 'deg'); }
+  }
+  if (has(r, 'decoy') && b % 7 === 3 && r.fakes.length < 4) { var l = free1(g, r); if (l.length) { var d = rnd(l), f = perch('fake', d); f.innerHTML = tent(X.S.use.tent); r.fakes.push({ c: d, el: f }); X.snd('creak'); } }
+  if (has(r, 'watch') && b > 1) {
+    var w = (b - 2) % 17, bd = $('.board'); if (w === 8) { X.snd('whistle'); X.say('The whistle! Hands off the board.'); bd.classList.add('hark'); }
+    if (w === 10) { r.look = Date.now(); r.caught = 0; bd.classList.remove('hark'); bd.classList.add('looking'); X.say('He’s looking. Don’t move!'); } if (w === 14) { r.look = 0; bd.classList.remove('looking'); X.say(r.caught ? 'He’s gone. For now.' : 'He didn’t see you.'); }
+  }
+  if (has(r, 'freeze')) {
+    var sig = g.b.join(''); if (sig !== r.sig) { r.sig = sig; r.idle = 0; } else r.idle++; var pl = document.querySelector('.playing'); if (pl) pl.style.setProperty('--frost', Math.min(1, r.idle / 9)); if (r.idle === 5) { X.say('You’re slowing down. Keep moving!'); X.snd('icy'); }
+    if (r.idle > 6 && r.idle % 2 === 1 && crusts(r) < g.P.N * .38) { var ic = free1(g, r); if (ic.length) crust(r, rnd(ic), 'rime'); }
+  }
+}
+function relief2(r) { var g = X.G; Object.keys(r.crust || {}).forEach(function (c) { if (g.b[c] === 2) { vanish(r.crust[c].e); delete r.crust[c]; } }); if (has(r, 'freeze')) Object.keys(r.crust).slice(0, 3).forEach(function (c) { vanish(r.crust[c].e); delete r.crust[c]; }); }
+function eerie2(i) { // 1: handled and finished with this square. 2: handled, but another tap may follow straight away
+  var g = X.G, r = g.race, hit = 0;
+  if (r.fly && r.fly.c === i) return 0;
+  if (r.look) { if (!r.caught && Date.now() - r.look > 450) { r.caught = 1; var m = []; g.b.forEach(function (v, c) { if (v === 1) m.push(c); }); for (var k = Math.min(8, m.length); k--;) g.b[m.splice(Math.random() * m.length | 0, 1)[0]] = 0; X.redraw(); X.snd('growl'); heckle('jeer'); X.say('He saw you move! He tore up some of your marks.'); } return 2; }
+  r.crows.slice().forEach(function (w) { if (w.c !== i) return; r.crows.splice(r.crows.indexOf(w), 1); vanish(w.el); X.snd('swipe'); hit = 1; }); if (hit) return 1;
+  var s = r.spid; if (s && s.el && (s.c === i || s.was === i && Date.now() - s.moved < 550)) { vanish(s.el); s.el = null; s.back = r.beat + 9; X.snd('skitter'); return 1; }
+  r.fakes.slice().forEach(function (f) { if (f.c !== i) return; r.fakes.splice(r.fakes.indexOf(f), 1); vanish(f.el); X.snd('x'); hit = 1; }); if (hit) return 1;
+  var c = r.crust[i]; if (c) { if (r.hitAt === i && Date.now() - r.hitWhen < 60) return 2; r.hitAt = i; r.hitWhen = Date.now(); X.snd('x'); if (--c.n) { c.e.classList.add('cracked'); return 2; } vanish(c.e); delete r.crust[i]; return 1; }
+  return 0;
 }
 function flood(r) { var w = document.querySelector('.water'); if (!w) return; w.classList.toggle('top', !r.low); w.style.height = r.wet / X.G.n * 100 + '%'; }
 function relief(r) { // a tent went up
+  if (!r.b || !r.b.legend) return; relief2(r);
   if (has(r, 'dim')) r.wick = Math.min(3.6, r.wick + 1); if (has(r, 'tide') && r.wet) { r.wet = Math.max(0, r.wet - 2); flood(r); }
   if (has(r, 'stalk')) r.eyes = r.eyes.filter(function (e) { if (X.G.b[e.c] !== 2) return true; e.el.remove(); return false; }); if (has(r, 'roots')) { r.root.forEach(function (p) { p.forEach(function (c, i) { if (X.G.b[c] === 2) p.length = Math.min(p.length, i); }); }); drawRoots(r); }
 }
@@ -350,7 +394,7 @@ function drawRoots(r) {
   }).join('');
 }
 function eerie(i) { // a tap on a square something is sitting on
-  var g = X.G, r = g.race, now = Date.now(), done = false; if (!r.b || !r.b.legend) return false; if (r.hush === i && now - r.hushAt < 350) return true;
+  var g = X.G, r = g.race, now = Date.now(), done = false; if (!r.b || !r.b.legend) return false; if (r.hush === i && now - r.hushAt < 350) return true; var e2 = r.crust ? eerie2(i) : 0; if (e2) { if (e2 === 1) { r.hush = i; r.hushAt = now; } return true; }
   if (r.eyes) r.eyes.slice().forEach(function (e) { if (e.c !== i) return; r.eyes.splice(r.eyes.indexOf(e), 1); e.el.classList.add('fled'); setTimeout(function () { e.el.remove(); }, 350); X.snd('swipe'); done = true; });
   if (!done && r.fly && r.fly.c === i) { r.fly.el.classList.add('fled'); var x = r.fly.el; setTimeout(function () { x.remove(); }, 350); r.fly = null; r.wick = 3.6; glow(); X.snd('coin'); done = true; }
   if (!done && has(r, 'roots')) r.root.forEach(function (p) { var k = p.indexOf(i); if (k >= 0) { p.length = k; done = true; } }); if (done && has(r, 'roots')) { drawRoots(r); X.snd('x'); }
