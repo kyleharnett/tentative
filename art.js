@@ -7,18 +7,22 @@ var TENTS = {
   pumpkin: { name: 'Pumpkin', cost: 50 }, rocket: { name: 'Rocket', cost: 65 }, castle: { name: 'Castle', cost: 80 }, ufo: { name: 'Flying saucer', cost: 100 },
   pine: { name: 'Tree tent', cost: 35 }, cheese: { name: 'Big cheese', cost: 60 }, cupcake: { name: 'Cupcake', cost: 75 }, shark: { name: 'Shark', cost: 120 }, volcano: { name: 'Volcano', cost: 160 },
   acorn: { name: 'Acorn house', boss: 'squirrel' }, ship: { name: 'Pirate ship', boss: 'captain' }, crystal: { name: 'Ice palace', boss: 'blizzard' }, ghost: { name: 'Ghost tent', boss: 'bandit' }, hive: { name: 'Honey hive', boss: 'granny' },
-  igloo: { name: 'Igloo', event: 'winter' }, tulip: { name: 'Tulip tent', event: 'spring' }, hut: { name: 'Beach hut', event: 'summer' }, shroom: { name: 'Mushroom', event: 'autumn' }
+  clock: { name: 'Midnight clock', event: 'newyear' }, igloo: { name: 'Igloo', event: 'winter' }, tulip: { name: 'Tulip tent', event: 'spring' }, hut: { name: 'Beach hut', event: 'summer' }, shroom: { name: 'Mushroom', event: 'autumn' }
 };
 function img(name, cls) { return '<img src="img/' + name + '.webp" class="' + (cls || '') + '" alt="" draggable="false">'; }
 function tent(k, cls, lit) { return img('tent_' + k + (lit ? '_lit' : ''), 'tent ' + (cls || '')); }
 var WHO = ['bear', 'fox', 'rabbit', 'owl', 'frog', 'moose', 'raccoon', 'duck'];
-var WHOBG = { bear: '#F6C667', fox: '#8FD3C1', rabbit: '#F5A6A0', owl: '#9DB7EA', frog: '#F7E08A', moose: '#A9D8F0', raccoon: '#F2B27A', duck: '#D9B8EE' };
+var WHOBG = { bear: '#F6C667', fox: '#8FD3C1', rabbit: '#F5A6A0', owl: '#9DB7EA', frog: '#F7E08A', moose: '#A9D8F0', raccoon: '#F2B27A', duck: '#D9B8EE', dog: '#9AD0F0', cat: '#F7C9A0', pig: '#A8DDB8', penguin: '#BFE3F5', panda: '#B5D98A', koala: '#F2C5D0', tiger: '#8ECFC0', axolotl: '#9ADBE6', dragon: '#F5B08A', robot: '#C3B2F0' };
+/* Who you can be. The first eight are free. Beat a boss at full strength and you can play as them too (b_cat uses the boss picture). */
+var ANIMALS = { bear: { name: 'Bear' }, fox: { name: 'Fox' }, rabbit: { name: 'Rabbit' }, owl: { name: 'Owl' }, frog: { name: 'Frog' }, moose: { name: 'Moose' }, raccoon: { name: 'Raccoon' }, duck: { name: 'Duck' },
+  dog: { name: 'Dog', cost: 20 }, cat: { name: 'Cat', cost: 20 }, pig: { name: 'Pig', cost: 25 }, penguin: { name: 'Penguin', cost: 35 }, koala: { name: 'Koala', cost: 40 }, panda: { name: 'Panda', cost: 45 }, tiger: { name: 'Tiger', cost: 60 }, axolotl: { name: 'Axolotl', cost: 80 }, robot: { name: 'Robot', cost: 110 }, dragon: { name: 'Dragon', cost: 140 } };
+'raccoon frog owl moose bear skunk squirrel captain hopscotch polar wolf loon beaver cat panda king wizard viking fennec baker blizzard bandit duke countess granny'.split(' ').forEach(function (k, i) { ANIMALS['b_' + k] = { name: k, full: k }; WHOBG['b_' + k] = ['#F2C46B', '#9ED8C6', '#C7B4EE', '#F3AFA2', '#A6CDEB'][i % 5]; });
 /* Hats: [centre %, brim %, size] for each animal. A player's look is "fox" or "fox+toque". */
-var FIT = { bear: [50, 33, .98], fox: [50, 35, .86], rabbit: [50, 45, .66], owl: [50, 33, .9], frog: [50, 40, .62], moose: [50, 37, .64], raccoon: [50, 34, .9], duck: [50, 31, .86] };
+var FIT = { bear: [50, 33, .98], fox: [50, 35, .86], rabbit: [50, 45, .66], owl: [50, 33, .9], frog: [50, 40, .62], moose: [50, 37, .64], raccoon: [50, 34, .9], duck: [50, 31, .86], dog: [50, 32, .84], cat: [50, 34, .88], pig: [50, 32, .86], penguin: [50, 29, .84], panda: [50, 31, .9], koala: [50, 32, .82], tiger: [50, 32, .9], axolotl: [50, 38, .84], dragon: [50, 36, .8], robot: [50, 34, .8] };
 var HATS = { none: { name: 'No hat' }, toque: { name: 'Toque', cost: 12 }, flower: { name: 'Flower crown', cost: 20 }, cowboy: { name: 'Cowboy hat', cost: 25 }, phones: { name: 'Headphones', cost: 30 }, pirate: { name: 'Pirate hat', cost: 40 }, wizard: { name: 'Wizard hat', cost: 50 }, viking: { name: 'Viking helmet', cost: 60 }, bucket: { name: 'Bucket hat', cost: 15 }, santa: { name: 'Santa hat', cost: 35 }, tophat: { name: 'Top hat', cost: 55 }, unicorn: { name: 'Unicorn horn', cost: 85 }, halo: { name: 'Halo', cost: 110 },
-  bandana: { name: 'Bandana', boss: 'raccoon' }, grad: { name: 'Graduation cap', boss: 'owl' }, antlers: { name: 'Antlers', boss: 'moose' }, hard: { name: 'Hard hat', boss: 'beaver' }, chef: { name: 'Chef’s hat', boss: 'baker' }, party: { name: 'Party hat', badge: 'Beat a weekly boss' }, cap: { name: 'Propeller cap', badge: 'Clear 10 in a Blitz' }, crown: { name: 'Golden crown', badge: 'Beat Old Grizz' } };
+  bandana: { name: 'Bandana', boss: 'raccoon' }, grad: { name: 'Graduation cap', boss: 'owl' }, antlers: { name: 'Antlers', boss: 'moose' }, hard: { name: 'Hard hat', boss: 'beaver' }, chef: { name: 'Chef’s hat', boss: 'baker' }, newyear: { name: 'New Year hat', event: 'newyear' }, party: { name: 'Party hat', badge: 'Beat a weekly boss' }, cap: { name: 'Propeller cap', badge: 'Clear 10 in a Blitz' }, crown: { name: 'Golden crown', badge: 'Beat Old Grizz' } };
 function okWho(w) { var p = String(w).split('+'); return !WHOBG.hasOwnProperty(p[0]) ? 'bear' : p[0] + (p[1] !== 'none' && HATS.hasOwnProperty(p[1]) ? '+' + p[1] : ''); }
-function critter(w, cls) { var p = okWho(w).split('+'), f = FIT[p[0]]; return '<span class="critter ' + (cls || '') + '">' + img('who_' + p[0]) + (p[1] ? '<img src="img/hat_' + p[1] + '.webp" alt="" draggable="false" style="position:absolute;height:auto;margin:0;width:' + f[2] * 100 + '%;left:' + (f[0] - f[2] * 50) + '%;top:' + (f[1] - f[2] * 67.4) + '%">' : '') + '</span>'; }
+function critter(w, cls) { var p = okWho(w).split('+'), f = FIT[p[0]]; return '<span class="critter ' + (cls || '') + '">' + img(p[0].slice(0, 2) === 'b_' ? 'boss_' + p[0].slice(2) : 'who_' + p[0]) + (p[1] && f ? '<img src="img/hat_' + p[1] + '.webp" alt="" draggable="false" style="position:absolute;height:auto;margin:0;width:' + f[2] * 100 + '%;left:' + (f[0] - f[2] * 50) + '%;top:' + (f[1] - f[2] * 67.4) + '%">' : '') + '</span>'; }
 function face(w, cls) { return '<span class="face ' + (cls || '') + '" style="--f:' + WHOBG[okWho(w).split('+')[0]] + '">' + critter(w) + '</span>'; }
 /* The family camp grows with every board anyone solves. */
 var CAMP = [[0, ''], [5, 'A red canoe'], [15, 'A picnic table'], [30, 'String lights'], [60, 'A sleepy dog'], [100, 'The caravan']];
@@ -67,6 +71,7 @@ var FRAMES = { timber: { name: 'Timber', c: ['#C98A52', '#9A5C2D', '#4A2811', '#
 var SKIES = { none: { name: 'Camp sky' },
   dawn: { name: 'Rosy dawn', cost: 25, d: ['#FFD9DF', '#FFE9D2', '#FFF3E2'], n: ['#4A2748', '#7A3A50', '#3A2140'] }, golden: { name: 'Golden hour', cost: 30, d: ['#FFE3A8', '#FFEFC9', '#FBE0B4'], n: ['#4A3012', '#7D4F1B', '#3A2410'] },
   lagoon: { name: 'Blue lagoon', cost: 40, d: ['#BDEBF2', '#DDF7F4', '#BCEBDD'], n: ['#0B3B4E', '#0F5E66', '#093341'] }, aurora: { name: 'Northern lights', cost: 70, d: ['#C9F2DC', '#E3DCFA', '#CFF0F2'], n: ['#0C2140', '#17695E', '#3B2468'] }, galaxy: { name: 'Galaxy', cost: 95, d: ['#D9D0FA', '#F6D5EE', '#CFDCFB'], n: ['#150B33', '#4A1E70', '#0F1444'] },
+  midnight: { name: 'Midnight', event: 'newyear', d: ['#D5CCF5', '#FBE7B8', '#E3D3F5'], n: ['#120A33', '#3B1B6B', '#5A3A12'] },
   storm: { name: 'Stormy sky', boss: 'frog', d: ['#C5CEDA', '#DEE4EA', '#C9D6D6'], n: ['#141A26', '#2C3A4C', '#10202A'] }, moon: { name: 'Full moon', boss: 'wolf', d: ['#DCE3F5', '#F5F1DE', '#D5DDF0'], n: ['#0C1230', '#39466F', '#0A0F28'] }, velvet: { name: 'Velvet night', boss: 'countess', d: ['#F0D3E2', '#F8E6EE', '#E3D2EE'], n: ['#2A0B2C', '#5C1741', '#1D0A28'] } };
 var CONTRAST = 'white FFFFFF|grey 9E9E9E|orange E69F00|sky blue 56B4E9|green 20A67E|yellow F0E442|blue 4F88C9|red-orange E0702A|pink D287B3|cream FFE3B8|pale mint B6F0DC|lavender C9B8F5';
 function colours(str) { return str.split('|').map(function (s) { var i = s.lastIndexOf(' '); return { name: s.slice(0, i), hex: '#' + s.slice(i + 1) }; }); }
@@ -83,12 +88,14 @@ var FX = {
   disco: { name: 'Disco', boss: 'loon', col: ['#FF3D9A', '#3DF0FF', '#C9FF3D', '#A25BFF'], rise: 0, glow: 1, burst: 1 },
   magic: { name: 'Magic dust', boss: 'wizard', col: ['#C79BFF', '#8AF0D0', '#FFE27A'], rise: 1.4, glow: 1 },
   fireworks: { name: 'Fireworks', quest: 1, col: ['#FF5A4D', '#FFD65A', '#6FE3C4', '#7FB6FF', '#FF9DE0'], rise: 0, glow: 1, burst: 1 },
+  countdown: { name: 'Countdown confetti', event: 'newyear', col: ['#FFD04A', '#8A4FE0', '#FF6FA8', '#6FE3E8', '#FFFFFF'], rise: -2.6, bit: 1 },
   snow: { name: 'Snowfall', event: 'winter', col: ['#FFFFFF', '#CFEAFF'], rise: -1.2 },
   petals: { name: 'Petals', event: 'spring', col: ['#F9A8C5', '#FFD9E6', '#F07BA4'], rise: -1.6, leaf: 1 },
   bubbles: { name: 'Bubbles', event: 'summer', col: ['#9ADBEA', '#FFFFFF'], rise: 1.8, ring: 1 },
   leaves: { name: 'Falling leaves', event: 'autumn', col: ['#D9602B', '#E9A23B', '#A8442A'], rise: -2, leaf: 1 }
 };
 var EVENTS = {
+  newyear: { name: 'New Year’s Bash', sub: 'Twelve boards, one for every chime at midnight', from: 0, tent: 'clock', fx: 'countdown' },
   winter: { name: 'First Snow', sub: 'Twelve cold-weather pitches', from: 11, tent: 'igloo', fx: 'snow', sky: ['#5B7FA6', '#CFE3F2'] },
   spring: { name: 'Mud and Tulips', sub: 'Twelve pitches in the spring meadow', from: 2, tent: 'tulip', fx: 'petals', sky: ['#7DB9A5', '#FBDCE6'] },
   summer: { name: 'Long Weekend', sub: 'Twelve pitches by the water', from: 5, tent: 'hut', fx: 'bubbles', sky: ['#2E8BC0', '#FFE3A3'] },
@@ -118,5 +125,5 @@ var MALLOW = img('p_mallow', 'mallow');
 function lantern(on) { return img(on ? 'p_lantern_on' : 'p_lantern_off', 'lantern'); }
 
 /* One prize per boss that can't be bought: LOOT.frog = ['sky', 'storm'] */
-var KINDS = { tent: TENTS, hat: HATS, sky: SKIES, mark: MARKS, frame: FRAMES, pal: PALS, fx: FX }, LOOT = { bear: ['hat', 'crown'] };
+var KINDS = { who: ANIMALS, tent: TENTS, hat: HATS, sky: SKIES, mark: MARKS, frame: FRAMES, pal: PALS, fx: FX }, LOOT = { bear: ['hat', 'crown'] };
 Object.keys(KINDS).forEach(function (k) { Object.keys(KINDS[k]).forEach(function (j) { if (KINDS[k][j].boss) LOOT[KINDS[k][j].boss] = [k, j]; }); });

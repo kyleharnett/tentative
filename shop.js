@@ -1,13 +1,15 @@
 /* Tentative – the camp shop. Everything costs marshmallows, and marshmallows only come from playing. */
 window.Shop = function (X) {
 'use strict';
-var esc = X.esc, KIND = KINDS, CATS = [['tent', 'Tents'], ['hat', 'Hats'], ['sky', 'Skies'], ['mark', '✕ marks'], ['frame', 'Frames'], ['pal', 'Colours'], ['fx', 'Party']];
-var cat = 'tent', pick = null;
+var esc = X.esc, KIND = KINDS, CATS = [['who', 'Animals'], ['tent', 'Tents'], ['hat', 'Hats'], ['sky', 'Skies'], ['mark', '✕ marks'], ['frame', 'Frames'], ['pal', 'Colours'], ['fx', 'Party']];
+var cat = 'who', pick = null;
 function me() { return X.F.me() || { name: 'Camper', who: 'bear' }; }
 function has(kind, k) { return X.S.own[kind].indexOf(k) >= 0; }
-function cur(kind) { return kind === cat && pick ? pick : X.S.use[kind]; }
-function dressed() { var b = me().who.split('+')[0], h = cur('hat'); return h === 'none' ? b : b + '+' + h; }
+function used(kind) { return kind === 'who' ? me().who.split('+')[0] : X.S.use[kind]; }
+function cur(kind) { return kind === cat && pick ? pick : used(kind); }
+function dressed() { var b = cur('who'), h = cur('hat'); return h === 'none' ? b : b + '+' + h; }
 function pic(kind, k) {
+  if (kind === 'who') return face(k + (me().who.split('+')[1] ? '+' + me().who.split('+')[1] : ''), 'try');
   if (kind === 'tent') return tent(k); if (kind === 'mark') return '<span class="mk">' + MARKS[k].g + '</span>';
   if (kind === 'hat') return '<span class="face try" style="--f:' + WHOBG[me().who.split('+')[0]] + '">' + critter(me().who.split('+')[0] + '+' + k) + '</span>';
   if (kind === 'frame') { var c = FRAMES[k].c; return '<span class="fr" style="background:' + (c[4] ? 'repeating-linear-gradient(45deg,' + c[0] + ' 0 7px,' + c[4] + ' 7px 12px)' : 'linear-gradient(' + c[0] + ',' + c[1] + ')') + ';box-shadow:0 4px 0 ' + c[2] + '"></span>'; }
@@ -16,18 +18,18 @@ function pic(kind, k) {
   return '<span class="dots">' + FX[k].col.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>';
 }
 function sky(k) { var c = SKIES[k].d ? SKIES[k][document.documentElement.classList.contains('night') ? 'n' : 'd'] : 0; return c ? 'background:linear-gradient(' + c.join(',') + ')' : 'background:url(img/bg_' + (document.documentElement.classList.contains('night') ? 'night' : 'day') + '.webp) center/cover'; }
-function earn(g) { return g.boss ? 'Beat ' + X.boss(g.boss) : g.badge ? g.badge : g.quest ? 'Beat Old Grizz' : g.event ? EVENTS[g.event].name + ' reward' : ''; }
+function earn(g) { return g.full ? 'Beat ' + X.boss(g.full) + ' at full strength' : g.boss ? 'Beat ' + X.boss(g.boss) : g.badge ? g.badge : g.quest ? 'Beat Old Grizz' : g.event ? EVENTS[g.event].name + ' reward' : ''; }
 function shelf(all, k) { // things to buy, cheapest first, then things to win
-  function card(j) { var q = all[j], o = has(cat, j), u = X.S.use[cat] === j; return '<button class="' + (j === k ? 'on' : '') + (o ? '' : earn(q) ? ' dim' : '') + '" data-a="pick ' + j + '" aria-pressed="' + (j === k) + '">' + pic(cat, j) + q.name + '<small>' + (u ? 'In use' : o ? 'Yours' : earn(q) || q.cost + ' ' + MALLOW) + '</small></button>'; }
+  function card(j) { var q = all[j], o = has(cat, j), u = used(cat) === j; return '<button class="' + (j === k ? 'on' : '') + (o ? '' : earn(q) ? ' dim' : '') + '" data-a="pick ' + j + '" aria-pressed="' + (j === k) + '">' + pic(cat, j) + q.name + '<small>' + (u ? 'In use' : o ? 'Yours' : earn(q) || q.cost + ' ' + MALLOW) + '</small></button>'; }
   var l = Object.keys(all), buyable = l.filter(function (j) { return !earn(all[j]); }).sort(function (a, b) { return (all[a].cost || 0) - (all[b].cost || 0); }), win = l.filter(function (j) { return earn(all[j]); });
   return '<div class="gear">' + buyable.map(card).join('') + '</div>' + (win.length ? '<h3>Prizes to win</h3><p class="soft small">These can’t be bought.</p><div class="gear">' + win.map(card).join('') + '</div>' : '');
 }
 function page() {
-  var all = KIND[cat], k = cur(cat), g = all[k], own = has(cat, k), on = X.S.use[cat] === k, e = earn(g), short = (g.cost || 0) - X.S.mallow;
+  var all = KIND[cat], k = cur(cat), g = all[k], own = has(cat, k), on = used(cat) === k, e = earn(g), short = (g.cost || 0) - X.S.mallow;
   var btn = on ? '<button class="btn" disabled>In use</button>' : own ? '<button class="btn main" data-a="buy">Use it</button>' : e ? '<p class="soft small">To earn it: ' + e.charAt(0).toLowerCase() + e.slice(1) + '</p>' : short > 0 ? '<button class="btn" disabled>' + g.cost + ' ' + MALLOW + '</button><p class="soft small">' + short + ' more to go</p>' : '<button class="btn main" data-a="buy">Get it for ' + g.cost + ' ' + MALLOW + '</button>';
   return '<div class="wrap shop">' + X.top('Store') + '<div class="item flat show"' + (cat === 'sky' ? ' style="' + sky(k) + '"' : '') + '><div class="mini"><div class="board"></div></div><div class="sp col center">' + face(dressed(), 'huge') + '<h3>' + g.name + '</h3>' + btn + '</div></div>' +
     '<div class="seg cats" role="group" aria-label="Shelf">' + CATS.map(function (c) { return '<button data-a="shopcat ' + c[0] + '" class="' + (cat === c[0] ? 'on' : '') + '" aria-pressed="' + (cat === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' +
-    shelf(all, k) +
+    (cat === 'hat' && !FIT[me().who.split('+')[0]] ? '<p class="soft small">Bosses already come with their own hats. Switch to another animal to wear one of these.</p>' : '') + shelf(all, k) +
     '<div class="item"><span class="pic">' + X.img('who_owl') + '</span><span class="sp"><h3>' + X.S.hints + (X.S.hints === 1 ? ' hint' : ' hints') + '</h3><span class="soft small">The owl points the way, then explains if you ask</span></span><button class="btn" data-a="hints"' + (X.S.mallow < X.HINTCOST ? ' disabled' : '') + ' aria-label="Buy a hint for 3 marshmallows">+1 for ' + X.HINTCOST + ' ' + MALLOW + '</button></div>' +
     '<div class="item"><span class="pic">' + X.img('who_owl') + '</span><span class="sp"><h3>Five hints</h3><span class="soft small">A better deal than one at a time</span></span><button class="btn" data-a="hintpack"' + (X.S.mallow < 12 ? ' disabled' : '') + ' aria-label="Buy five hints for 12 marshmallows">+5 for 12 ' + MALLOW + '</button></div>' +
     '<div class="item"><span class="pic">' + X.img('p_cal') + '</span><span class="sp"><h3>Streak saver' + (X.S.saver ? ', ' + X.S.saver + ' ready' : '') + '</h3><span class="soft small">Miss a daily and your streak survives. Hold up to two.</span></span><button class="btn" data-a="saver"' + (X.S.mallow < 20 || X.S.saver >= 2 ? ' disabled' : '') + '>' + (X.S.saver >= 2 ? 'Full' : '20 ' + MALLOW) + '</button></div>' +
@@ -41,7 +43,7 @@ function mount() { // a little board wearing whatever is picked
 }
 function buy() {
   var k = cur(cat), g = KIND[cat][k]; if (!has(cat, k)) { if (earn(g) || !(X.S.mallow >= g.cost)) return; X.S.mallow -= g.cost; X.S.own[cat].push(k); X.toast(g.name + ' is yours!'); }
-  X.S.use[cat] = k; if (cat === 'hat' && X.F.me()) X.F.me().who = okWho(dressed()); X.save(); X.theme(); X.snd('coin'); X.re(); if (cat === 'fx') X.celebrate();
+  if (cat !== 'who') X.S.use[cat] = k; if ((cat === 'hat' || cat === 'who') && X.F.me()) X.F.me().who = okWho(dressed()); X.save(); X.theme(); X.snd('coin'); X.re(); if (cat === 'fx') X.celebrate();
 }
 function pack() { if (X.S.mallow < 12) return; X.S.mallow -= 12; X.S.hints += 5; X.save(); X.snd('coin'); X.re(); }
 function saver() { if (X.S.mallow < 20 || X.S.saver >= 2) return; X.S.mallow -= 20; X.S.saver++; X.save(); X.snd('coin'); X.re(); }
