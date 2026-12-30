@@ -1,5 +1,5 @@
-number=15
-version=3.8
+number=16
+version=3.9
 needs=2
-sha256=1496490ee2596131e965eebbbe047032a68c88a639a8b4abc885bb8f5d21c8aa
-notes=Family groups now have invites inside the game. Pick a person, tap Invite, and they tap Join. Downloading the game on Android is easier too.
+sha256=f572d5efe83160976e9f76845f672e71e3d1e1b6d4bb14d7d93dffa27abfecd8
+notes=Training camp teaches all ten techniques, one at a time. New timed games: Sixty Seconds, Short Fuse, Three-Board Dash and Blitz, with challenges on the very same boards. Bosses have livelier, softer voices that take their time.
