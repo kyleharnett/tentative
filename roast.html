@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Marshmallow test</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tentative">
+<meta name="description" content="Tentative, a free camping puzzle game">
+<style>body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}nav{padding-bottom:max(6px,env(safe-area-inset-bottom))}.game,.duel{padding-bottom:max(12px,env(safe-area-inset-bottom))}#sheet{padding-bottom:max(24px,env(safe-area-inset-bottom))}.addhome{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}.addhome div{max-width:380px;display:flex;flex-direction:column;gap:16px}.addhome a.btn{text-decoration:none;color:var(--ink);display:flex;align-items:center;justify-content:center}.addhome a.main{color:#fff}.addhome img{border-radius:18px}.addhome ol{margin:0;padding-left:22px;font-size:18px;display:grid;gap:12px}@media (min-width:700px){#app,nav{width:100%;max-width:560px;margin-left:auto;margin-right:auto}}</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="Main"></nav>
+<div id="veil" hidden><section id="sheet" role="dialog" aria-modal="true" tabindex="-1"></section></div>
+<div id="cut" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script>
+/* Playtest page: supply drops on tap, its own save, nothing online. */
+(function () {
+  if (navigator.serviceWorker && navigator.serviceWorker.controller && !sessionStorage.fresh) { sessionStorage.fresh = 1; navigator.serviceWorker.getRegistrations().then(function (l) { return Promise.all(l.map(function (r) { return r.unregister(); })); }).then(function () { return caches.keys(); }).then(function (k) { return Promise.all(k.map(function (x) { return x.indexOf('tentative-') === 0 && caches.delete(x); })); }).then(function () { location.reload(); }); }
+  window.TL_QUIET = 1; var K = 'tentative-roasttest', w = {}; 'raccoon frog owl moose bear skunk squirrel captain hopscotch polar wolf loon beaver cat panda king wizard viking fennec baker blizzard bandit duke countess granny'.split(' ').forEach(function (k) { w[k] = 2; });
+  var seed = JSON.stringify({ v: 2, ver: 99, cur: 1, next: 2, people: [{ id: 1, name: 'Tester', who: 'bear', s: { seen: true, feat: { ny: 2027 }, circle: 2, mallow: 200, boss: w, badges: { first: 1, grizz: 1, posse: 1, granny: 1 }, st: { solved: 60 } } }], fam: { solved: 60, shown: 99, notes: [], rivals: {}, duels: {} } });
+  window.Native = { load: function () { try { return localStorage.getItem(K) || seed; } catch (e) { return seed; } }, save: function (s) { try { localStorage.setItem(K, s); } catch (e) {} }, night: function () { return true; }, buzz: function (n) { if (navigator.vibrate && +n) navigator.vibrate(+n); }, bars: function () {}, share: function () {}, shared: function () { return null; }, paste: function () { return ''; }, quiet: function () { return false; }, ready: function () {}, source: function () { return ''; } };
+})();
+</script>
+<script src="version.js"></script><script src="sounds.js"></script><script src="sound.js"></script><script src="levels.js"></script><script src="logic.js"></script><script src="gen.js"></script><script src="art.js"></script><script src="skies.js"></script><script src="emotes.js"></script><script src="drops.js"></script><script src="live.js"></script><script src="board.js"></script><script src="extras.js"></script><script src="legends.js"></script><script src="bosses.js"></script><script src="party.js"></script><script src="valley.js"></script><script src="sides.js"></script><script src="shop.js"></script><script src="drills.js"></script><script src="train.js"></script><script src="tutorial.js"></script><script src="quest.js"></script><script src="nacl.js"></script><script src="online.js"></script><script src="more.js"></script><script src="family.js"></script><script src="app.js"></script>
+<style>#rt{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px max(24px,calc(50% - 190px));background:#14263A;color:#fff}#rt h1{font-size:28px;margin:0}#rt p{margin:0 0 8px;font-size:16px;line-height:1.45}#rt button{min-height:52px;border:0;border-radius:16px;font:700 17px/1 inherit;font-family:inherit;background:#2B4560;color:#fff}#rt button:first-of-type{background:#FFC428;color:#2A1A0E}#rt[hidden]{display:none}#toast{display:none}</style>
+<div id="rt" hidden><h1>Marshmallow test</h1><p>Open as many as you like. Nothing here touches your real game.</p><button data-t="-1">Random drop, real odds</button><button data-t="0">One star</button><button data-t="1">Two stars</button><button data-t="2">Three stars</button><button data-t="3">Four stars</button><button data-t="4">Five stars</button></div>
+<script>
+(function () {
+  var rt = document.getElementById('rt'), ready = 0;
+  setTimeout(function () { while (!document.getElementById('veil').hidden) TENTATIVE.hide(); ready = 1; }, 900);
+  setInterval(function () { rt.hidden = !ready || TENTATIVE.Dr.on; }, 150);
+  rt.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var t = +b.dataset.t, d = TENTATIVE.S.drops, o = TENTATIVE.Dr.odds(), q = Math.random, first = 1, u = 0, i;
+    d.n = 1; d.b = d.g = d.s = 0; if (t >= 0) { for (i = 0; i < t; i++) u += o[i]; u += o[t] / 2; Math.random = function () { if (first) { first = 0; return u; } return q(); }; }
+    try { TENTATIVE.Dr.open(); } finally { Math.random = q; } rt.hidden = true; };
+})();
+</script>
+</body>
+</html>
