@@ -2,7 +2,7 @@
    They only come from playing: never sold, not even for marshmallows, and the real odds are always on show. */
 window.Drops = function (X) {
 'use strict';
-var TIERS = [{ name: 'Stuff Sack', c: '#7FBF9C' }, { name: 'Day Pack', c: '#4FB0F0' }, { name: 'Trail Pack', c: '#A56BF0' }, { name: 'Golden Cooler', c: '#FFC428' }, { name: 'Star Chest', c: '#B79AFF' }], UP = [.5, .26, .15, .2], TAPS = 5, BEST = 4, AT = [1, 3, 6], FULL = 9, box = null;
+var TIERS = [{ name: 'Stuff Sack', c: '#7FBF9C' }, { name: 'Day Pack', c: '#4FB0F0' }, { name: 'Trail Pack', c: '#A56BF0' }, { name: 'Golden Cooler', c: '#FFC428' }, { name: 'Starlight Camper', c: '#B79AFF' }], UP = [.5, .26, .15, .2], TAPS = 5, BEST = 4, AT = [1, 3, 6], FULL = 9, box = null;
 function st() { var d = X.S.drops, t = X.today(); if (d.d !== t) { d.d = t; d.c = 0; d.r = 0; } return d; }
 function add(why) { var d = st(); if (d.n >= FULL) return; d.n++; X.save(); setTimeout(function () { X.toast(why || 'A supply drop is landing at camp!'); }, 1500); }
 function solved() { var d = st(); d.c++; if (AT.indexOf(d.c) >= 0) add(); }
@@ -58,7 +58,7 @@ function chance() { return odds().map(function (v, i) { return '<div class="item
 function about() {
   var d = st(), n = next(), all = 0, mine = 0; Object.keys(KINDS).forEach(function (k) { Object.keys(KINDS[k]).forEach(function (j) { if (KINDS[k][j].drop) { all++; if (X.S.own[k].indexOf(j) >= 0) mine++; } }); });
   X.sheet('<h2>Supply drops</h2><p class="soft">Packs that parachute into camp when you play. You get one for your 1st, 3rd and 6th board each day, and one for your first race win of the day. ' + (n ? '<b>' + n + ' more board' + (n === 1 ? '' : 's') + ' to the next one.</b>' : '<b>That’s all of today’s from boards.</b>') + '</p>' + chance() +
-    '<p class="soft small">You’re sure of a Trail Pack or better at least every 8 drops, a Golden Cooler or better at least every 30, and a Star Chest at least every 100. Drop-only gear found: ' + mine + ' of ' + all + '. Drops can’t be bought.</p>' + (d.n ? '<button class="btn main" data-a="go">Open one (' + d.n + ' waiting)</button>' : '') + '<button class="btn" data-a="x">Close</button>', { go: function () { X.hide(); open(); }, x: X.hide });
+    '<p class="soft small">You’re sure of a Trail Pack or better at least every 8 drops, a Golden Cooler or better at least every 30, and a Starlight Camper at least every 100. Drop-only gear found: ' + mine + ' of ' + all + '. Drops can’t be bought.</p>' + (d.n ? '<button class="btn main" data-a="go">Open one (' + d.n + ' waiting)</button>' : '') + '<button class="btn" data-a="x">Close</button>', { go: function () { X.hide(); open(); }, x: X.hide });
 }
 function card() {
   var d = st(), n = next(); return '<button class="item dropcard' + (d.n ? ' ready' : '') + '" data-a="drop"><span class="pic">' + X.img(d.n ? 'p_chute' : 'p_drop1') + '</span><span class="sp"><h3>' + (d.n ? d.n === 1 ? 'A supply drop landed!' : d.n + ' supply drops landed!' : 'Supply drops') + '</h3><span class="soft small">' + (d.n ? 'Tap to open' : n ? n === 1 ? 'Solve 1 more board for the next one' : 'Solve ' + n + ' more boards for the next one' : 'More tomorrow') + '</span></span>' + IC.next + '</button>';
