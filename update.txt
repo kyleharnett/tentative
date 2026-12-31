@@ -1,5 +1,5 @@
-number=28
-version=4.9.1
+number=29
+version=4.9.2
 needs=2
-sha256=ca0d1f4e049eadd04dfb903b0af37240cc312325f7ba52d04316510820740378
-notes=The five-star supply drop is now a Starlight Camper, with string lights and all.
+sha256=8f6214dca1333d9633f4f24eef4c2fed1970913eb6f298824047aa43f107ce8f
+notes=The five-star supply drop is now a Starlight Camper, with string lights and all. Drop odds are rebalanced, so each star is harder to reach than the last.
