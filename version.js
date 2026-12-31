@@ -1,1 +1,1 @@
-var GAME = { number: 28, name: "4.9.1", notes: "The five-star supply drop is now a Starlight Camper, with string lights and all." };
+var GAME = { number: 29, name: "4.9.2", notes: "The five-star supply drop is now a Starlight Camper, with string lights and all. Drop odds are rebalanced, so each star is harder to reach than the last." };

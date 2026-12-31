@@ -2,26 +2,25 @@
    They only come from playing: never sold, not even for marshmallows, and the real odds are always on show. */
 window.Drops = function (X) {
 'use strict';
-var TIERS = [{ name: 'Stuff Sack', c: '#7FBF9C' }, { name: 'Day Pack', c: '#4FB0F0' }, { name: 'Trail Pack', c: '#A56BF0' }, { name: 'Golden Cooler', c: '#FFC428' }, { name: 'Starlight Camper', c: '#B79AFF' }], UP = [.5, .26, .15, .2], TAPS = 5, BEST = 4, AT = [1, 3, 6], FULL = 9, box = null;
+var TIERS = [{ name: 'Stuff Sack', c: '#7FBF9C' }, { name: 'Day Pack', c: '#4FB0F0' }, { name: 'Trail Pack', c: '#A56BF0' }, { name: 'Golden Cooler', c: '#FFC428' }, { name: 'Starlight Camper', c: '#B79AFF' }], ODDS = [.36, .31, .21, .105, .015], TAPS = 5, BEST = 4, AT = [1, 3, 6], FULL = 9, box = null;
 function st() { var d = X.S.drops, t = X.today(); if (d.d !== t) { d.d = t; d.c = 0; d.r = 0; } return d; }
 function add(why) { var d = st(); if (d.n >= FULL) return; d.n++; X.save(); setTimeout(function () { X.toast(why || 'A supply drop is landing at camp!'); }, 1500); }
 function solved() { var d = st(); d.c++; if (AT.indexOf(d.c) >= 0) add(); }
 function raced() { var d = st(); if (!d.r) { d.r = 1; add('Race win! A supply drop is landing at camp.'); } }
 function next() { var d = st(), a = AT.filter(function (n) { return n > d.c; })[0]; return a ? a - d.c : 0; }
-function odds() { // worked out from the same numbers the taps use
-  var p = [1, 0, 0, 0, 0]; for (var i = 0; i < TAPS; i++) p = p.map(function (v, t) { return v * (1 - (UP[t] || 0)) + (t ? p[t - 1] * UP[t - 1] : 0); }); return p;
-}
-function roll(rnd) { // the path of the four taps, decided before the first one
-  var d = X.S.drops, t = 0, path = []; for (var i = 0; i < TAPS; i++) { if (t < BEST && rnd() < UP[t]) t++; path.push(t); }
-  var least = d.s >= 99 ? 4 : d.g >= 29 ? 3 : d.b >= 7 ? 2 : 0; while (path[TAPS - 1] < least) { for (i = TAPS - 1; i > 0 && path[i] > path[i - 1]; i--); for (; i < TAPS; i++) path[i]++; }
-  return path;
+function odds() { return ODDS.slice(); }
+function roll(rnd) { // the pack is picked first, straight from the odds on show; then which of the five taps do the upgrading
+  var d = X.S.drops, u = rnd(), t = 0, path = [], up = [], at = 0, i; while (t < BEST && u >= ODDS[t]) u -= ODDS[t++];
+  t = Math.max(t, (d.s || 0) >= 99 ? 4 : d.g >= 29 ? 3 : d.b >= 7 ? 2 : 0);
+  for (i = 0; i < TAPS; i++) up.push(i); while (up.length > t) up.splice(rnd() * up.length | 0, 1);
+  for (i = 0; i < TAPS; i++) { if (up.indexOf(i) >= 0) at++; path.push(at); } return path;
 }
 function left(f) { var o = []; Object.keys(KINDS).forEach(function (k) { Object.keys(KINDS[k]).forEach(function (j) { if (X.S.own[k] && X.S.own[k].indexOf(j) < 0 && f(KINDS[k][j])) o.push([k, j]); }); }); return o; }
 function prize(t, rnd) {
   function pick(l) { return l[rnd() * l.length | 0]; } function sweet(a, b) { return { m: a + (rnd() * (b - a + 1) | 0) }; } var r = rnd(), l;
-  if (t === 0) return sweet(4, 8);
+  if (t === 0) return sweet(5, 12);
   if (t === 1) return r < .6 ? sweet(12, 18) : r < .85 || X.S.saver >= 2 ? { h: 3 } : { s: 1 };
-  if (t >= 2 && t < 4 && X.map.want() && rnd() < .3) return { p: 1 };
+  if (t >= 2 && t < 4 && X.map.want() && rnd() < .4) return { p: 1 };
   if (t === 2) { l = left(function (g) { return g.drop === 1; }); if (r < .3 && l.length) return { i: pick(l) }; l = left(function (g) { return g.cost && g.cost <= 40; }); if (r < .65 && l.length) return { i: pick(l) }; return sweet(30, 40); }
   if (t === 4) { l = left(function (g) { return g.drop === 3; }); return l.length ? { i: pick(l), m: 100 } : { m: 500 }; }
   if (t === 3) { l = left(function (g) { return g.drop === 2; }); if (!l.length) l = left(function (g) { return g.drop; }); return l.length ? { i: pick(l) } : { m: 100 };
