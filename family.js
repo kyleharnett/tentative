@@ -60,6 +60,7 @@ function own(str, n) { // a homemade board from someone else: check it before tr
 }
 function valid(id) {
   var a = id.split(':'), n = +a[a.length - 1];
+  if (a[0] === 'r') return a.length === 3 && SIDES.has(a[1], n);
   if (a[0] === 't') return a.length === 2 && n >= 1 && n <= LEVELS.trail.length && n % 1 === 0;
   if (a[0] === 'd') return a.length === 2 && /^\d{4}-\d\d-\d\d$/.test(a[1]) && a[1] >= '2026-01-05';
   if (a[0] === 's') return a.length === 3 && /^\d{4}_(winter|spring|summer|autumn)$/.test(a[1]) && n >= 1 && n <= 12 && n % 1 === 0;
@@ -105,7 +106,7 @@ function dared(o) {
 
 /* ---------- strip above the board during a race ---------- */
 function strip() {
-  var el = $('.field'), G = X.G; if (!el || !G || (G.race && (G.race.q || G.race.kind === 'lesson'))) return; if (!G.race || !/dare|wifi/.test(G.race.kind)) { el.innerHTML = ''; return; }
+  var el = $('.field'), G = X.G; if (!el || !G || (G.race && (G.race.q || G.race.kind === 'lesson'))) return; var ru = G.p.rule ? SIDES.strip(G.p.rule) : ''; if (!G.race || !/dare|wifi/.test(G.race.kind)) { if (el._r !== ru) { el._r = ru; el.innerHTML = ru; } return; }
   var mine = X.tents().length, m = me(), ps = [{ who: m.who, name: m.name, c: mine, me: 1 }];
   if (G.race.kind === 'dare') { var o = G.race.o; ps.push({ who: o.who, name: o.name, c: o.sp.length ? o.sp.filter(function (t) { return t <= G.time; }).length : Math.min(G.n, Math.floor(G.time / o.t * G.n)) }); if (G.time >= o.t) ps[1].c = G.n; }
   else if (LK) Object.keys(LK.players).forEach(function (k) { if (+k !== LK.me) ps.push(LK.players[k]); });

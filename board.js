@@ -10,10 +10,10 @@ function rgb(h) { return [1, 3, 5].map(function (k) { return parseInt(h.substr(k
 function shade(h, f) { return 'rgb(' + rgb(h).map(function (v) { return Math.min(255, v * f) | 0; }) + ')'; }
 
 function choose(P, set) { // give neighbouring patches the most different colours available
-  var n = P.n, adj = [], got = [], used = {}, i;
+  var n = P.m || P.n, w = P.n, adj = [], got = [], used = {}, i;
   function dist(a, b) { var x = rgb(a), y = rgb(b); return Math.sqrt(2 * Math.pow(x[0] - y[0], 2) + 4 * Math.pow(x[1] - y[1], 2) + 3 * Math.pow(x[2] - y[2], 2)); }
   for (i = 0; i < n; i++) adj.push({});
-  P.reg.forEach(function (g, c) { [c % n < n - 1 ? c + 1 : -1, c + n < P.N ? c + n : -1].forEach(function (d) { if (d >= 0 && P.reg[d] !== g) adj[g][P.reg[d]] = adj[P.reg[d]][g] = 1; }); });
+  P.reg.forEach(function (g, c) { [c % w < w - 1 ? c + 1 : -1, c + w < P.N ? c + w : -1].forEach(function (d) { if (d >= 0 && P.reg[d] !== g) adj[g][P.reg[d]] = adj[P.reg[d]][g] = 1; }); });
   for (i = 0; i < n; i++) {
     var best = -1, bi = 0;
     set.forEach(function (c, j) { if (used[j]) return; var m = 420; Object.keys(adj[i]).forEach(function (g) { if (got[g] !== undefined) m = Math.min(m, dist(c.hex, set[got[g]].hex)); }); m += ((j * 7 + n * 5) % 12) * 4; if (m > best) { best = m; bi = j; } });
@@ -62,10 +62,11 @@ function make(bd, P, look) {
   bd.style.gridTemplate = 'repeat(' + n + ',1fr)/repeat(' + n + ',1fr)';
   for (i = 0; i < P.N; i++) h += '<div class="cell" role="gridcell" tabindex="' + (i ? -1 : 0) + '" style="z-index:' + (2 + (i / n | 0)) + '"></div>';
   bd.innerHTML = h; V.cells = [].slice.call(bd.querySelectorAll('.cell'));
-  for (i = 0; i < n; i++) loops.push(outline(P, i));
+  for (i = 0; i < (P.m || n); i++) loops.push(outline(P, i));
+  if (P.rule && root.SIDES) root.SIDES.furnish(bd, P, V.cells);
   V.paint = function () {
     var L = look(), Fr = L.frame || FRAMES.timber.c, col = choose(P, L.set), cv = bd.firstChild, w = bd.clientWidth, k = Math.min(3, root.devicePixelRatio || 1), x = cv.getContext('2d'), u = w / n, gap = u * .035 + .6, rad = u * .17, deep = Math.max(3, u * .1), fr = 9, pad = 26, lift = deep * .6, g, d;
-    V.names = col.map(function (c) { return c.name; }); bd.classList.toggle('pat', L.contrast); if (!w) return;
+    V.names = col.map(function (c) { return c.name; }); bd.classList.toggle('pat', L.contrast); if (!w) return; bd.style.setProperty('--sq', u + 'px');
     cv.width = cv.height = Math.round((w + pad * 2) * k); cv.style.cssText = 'left:' + -pad + 'px;top:' + -pad + 'px;width:' + (w + pad * 2) + 'px;height:' + (w + pad * 2) + 'px';
     x.setTransform(k, 0, 0, k, pad * k, pad * k);
     // a planed timber frame around dark earth
@@ -85,7 +86,7 @@ function make(bd, P, look) {
         x.closePath();
       });
     }
-    for (g = 0; g < n; g++) {
+    for (g = 0; g < (P.m || n); g++) {
       var c = col[g].hex, c0 = c, t = TEX[groundOf(col[g].name)];
       x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = deep * k; x.shadowOffsetY = deep * .4 * k; x.fillStyle = shade(c, .5); trace(g, lift); x.fill('evenodd'); x.restore();
       for (d = lift; d > 0; d -= .5) { x.fillStyle = shade(c, .5 + .14 * (1 - d / lift)); trace(g, d); x.fill('evenodd'); }
@@ -106,6 +107,7 @@ function make(bd, P, look) {
       x.strokeStyle = 'rgba(0,0,0,.2)'; trace(g, -lw * .35); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.5)'; trace(g, lw * .45); x.stroke();
       x.restore(); trace(g, 0); x.lineWidth = 1; x.strokeStyle = shade(c, .62); x.stroke();
     }
+    if (P.rule && root.SIDES) root.SIDES.water(x, P, u);
   };
   V.paint(); live.push(V); var was = bd.clientWidth; // the board shrinks when the text under it grows
   if (root.ResizeObserver) { var ro = new ResizeObserver(function () { if (!document.contains(bd)) return ro.disconnect(); if (bd.clientWidth !== was) { was = bd.clientWidth; V.paint(); } }); ro.observe(bd); }

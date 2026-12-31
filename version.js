@@ -1,1 +1,1 @@
-var GAME = { number: 29, name: "4.9.2", notes: "The five-star supply drop is now a Starlight Camper, with string lights and all. Drop odds are rebalanced, so each star is harder to reach than the last." };
+var GAME = { number: 30, name: "5.0", notes: "Four side trails, each with a new rule. Pitch around a river, put one tent by every campfire, fit two tents in one patch, or take on all three in Wild Country. Find them at the top of the Trail screen. Supply drops now open by roasting a marshmallow over the fire. The odds are the same." };

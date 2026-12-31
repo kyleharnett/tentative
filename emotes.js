@@ -9,7 +9,7 @@ var EMOTES = {
   rain: { name: 'Rain cloud', cost: 22, e: '🌧️', t: 'Raining on your parade', b: 2, a: 'lean' }, bolt: { name: 'Lightning', cost: 25, e: '⚡', t: 'Lightning fast!', b: 1, a: 'shake' }, howl: { name: 'Howl', cost: 30, e: '🌕', t: 'Awoooooo!', b: 1, a: 'rise', s: 'howl' }, dino: { name: 'Rawr', cost: 30, e: '🦖', t: 'RAWR!', b: 4, a: 'stomp', s: 'growl' },
   mic: { name: 'Mic drop', cost: 35, e: '🎤', t: 'Mic drop.', b: 3, a: 'stomp' }, magic: { name: 'Pure magic', cost: 40, e: '🦄', t: 'Pure magic!', b: 3, a: 'spin', s: 'win' }, crown: { name: 'Royalty', cost: 40, e: '👑', t: 'Bow to me!', b: 3, a: 'stomp', s: 'win' },
   kneel: { name: 'Kneel', cost: 300, e: '🤴', t: 'Kneel, campers!', b: 3, a: 'stomp', s: 'win' }, money: { name: 'Big spender', cost: 1000, e: '🤑', t: 'I can afford this!', b: 2, a: 'dance', s: 'win' },
-  fish: { name: 'Fishy', drop: 1, e: '🐟', t: 'Something’s fishy', b: 4, a: 'lean' }, bee: { name: 'Buzz off', drop: 1, e: '🐝', t: 'Buzz off!', b: 2, a: 'shake' }, cosmic: { name: 'Cosmic', drop: 3, e: '🌌', t: 'Out of this world!', b: 3, a: 'fly', s: 'win' },
+  twins: { name: 'Double trouble', side: 'Twin Pines', e: '👯', t: 'Double trouble!', b: 3, a: 'dance', s: 'win' }, fish: { name: 'Fishy', drop: 1, e: '🐟', t: 'Something’s fishy', b: 4, a: 'lean' }, bee: { name: 'Buzz off', drop: 1, e: '🐝', t: 'Buzz off!', b: 2, a: 'shake' }, cosmic: { name: 'Cosmic', drop: 3, e: '🌌', t: 'Out of this world!', b: 3, a: 'fly', s: 'win' },
   hug: { name: 'Bear hug', drop: 1, e: '🐻', t: 'Bear hug!', b: 0, a: 'beat' }, lucky: { name: 'Lucky', drop: 1, e: '🎁', t: 'Lucky me!', b: 3, a: 'hop', s: 'win' }, legend: { name: 'Legend', drop: 2, e: '⛺', t: 'Camp legend!', b: 3, a: 'spin', s: 'win' }
 };
 KINDS.emo = EMOTES;

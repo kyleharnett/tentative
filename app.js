@@ -9,7 +9,7 @@ var REVIVE = 5, HINTCOST = 3;
 /* ---------- saved data ---------- */
 function fresh() {
   return {
-    seen: false, trail: {}, daily: {}, season: {}, best: {}, games: {}, last: {}, boss: {}, weekly: {}, feat: {}, badges: {}, groups: [], pid: '', inbox: [], circle: 0, hide: {}, mine: [], bell: 0, live: 0, sk: '', invites: [], train: {}, trainAt: {}, tut: 0, saver: 0, drops: { n: 1, d: '', c: 0, r: 0, b: 0, g: 0, o: 0, s: 0 }, map: { own: 0, bits: 0 }, friends: {}, asks: [], blitz: 0, burst: 0, fuse: 0, dash: 0, hike: 0, skip: 1, hints: 5, mallow: 10,
+    seen: false, trail: {}, daily: {}, season: {}, best: {}, games: {}, last: {}, boss: {}, weekly: {}, feat: {}, badges: {}, groups: [], pid: '', inbox: [], circle: 0, hide: {}, mine: [], bell: 0, live: 0, sk: '', invites: [], side: {}, train: {}, trainAt: {}, tut: 0, saver: 0, drops: { n: 1, d: '', c: 0, r: 0, b: 0, g: 0, o: 0, s: 0 }, map: { own: 0, bits: 0 }, friends: {}, asks: [], blitz: 0, burst: 0, fuse: 0, dash: 0, hike: 0, skip: 1, hints: 5, mallow: 10,
     own: { who: WHO.slice(), tent: ['ridge'], pal: ['meadow'], fx: ['fireflies'], hat: ['none'], mark: ['x'], frame: ['timber'], sky: ['none'], emo: ['clap', 'fire', 'laugh', 'cup', 'shock'] }, use: { tent: 'ridge', pal: 'meadow', fx: 'fireflies', hat: 'none', mark: 'x', frame: 'timber', sky: 'none' },
     st: { solved: 0, flawless: 0, streak: 0, longest: 0, last: '' }, week: { k: '', n: 0 }, wild: { E: 0, N: 0, H: 0, U: 0 }, made: {},
     set: { manual: 2, voice: true, auto: false, clash: true, timer: true, contrast: false, theme: 'auto', sfx: true, tunes: true, buzz: 2, nolives: false, expert: false, tapx: false }
@@ -73,8 +73,9 @@ function puzzle(id) {
   else if (a[0] === 'e') { raw = S.made[a[1] + a[2]]; t = 'Backcountry ' + a[2]; }
   else if (a[0] === 'x') { raw = RAW[id]; t = 'Race'; }
   else if (a[0] === 'u') { raw = a[1]; t = (S.mine.filter(function (m) { return m.b === raw; })[0] || {}).name || 'Homemade board'; }
+  else if (a[0] === 'r') { raw = Si.raw(a[1], +a[2]); t = Si.name(a[1]) + ' ' + a[2]; var at = raw.indexOf('~'), ru = raw.slice(at); raw = raw.slice(0, at); }
   else { p = a[1].split('_'); raw = LEVELS.season[p[1]][a[2] - 1]; raw = raw[0] + flip(raw.slice(1), +p[0] % 8); t = EVENTS[p[1]].name + ' ' + a[2]; }
-  return { id: id, kind: a[0], d: raw[0], str: raw.slice(1), title: t, n: Math.sqrt(raw.length - 1) };
+  return { id: id, kind: a[0], d: raw[0], str: raw.slice(1), title: t, n: Math.sqrt(raw.length - 1), rule: ru || '' };
 }
 function nextLevel() { for (var j = S.skip; j <= LEVELS.trail.length; j++) if (!S.trail[j]) return j; for (var i = 1; i <= LEVELS.trail.length; i++) if (!S.trail[i]) return i; return LEVELS.trail.length; }
 /* Backcountry: boards made on the phone, one kept ready per difficulty in use */
@@ -105,7 +106,7 @@ function leap(d) {
   Gen.numbered(d, 3e6 + Math.floor(Math.random() * 1e6), function (raw) { if (waiting !== id) return; waiting = null; hide(); RAW[id] = raw; play(id, { kind: 'leap', title: 'Skip to level ' + LEAPS.filter(function (l) { return l[0] === d; })[0][1], d: d }); });
 }
 function lesson(then) { Tut.start(then); }
-function gated(c) { if (G.race && G.race.q && Q.block(c)) return true; if (G.race && G.race.kind === 'train') { if (G.race.aim && G.race.aim.indexOf(c) >= 0) return false; if (G.race.aim) Tr.nope(c); return true; } return G.race && G.race.aim && G.race.aim.indexOf(c) < 0; }
+function gated(c) { if (G.P.solid[c]) { say(G.P.fires.indexOf(c) >= 0 ? 'That’s a campfire. Nobody pitches on it.' : 'That’s water. Tents don’t float.'); return true; } if (G.race && G.race.q && Q.block(c)) return true; if (G.race && G.race.kind === 'train') { if (G.race.aim && G.race.aim.indexOf(c) >= 0) return false; if (G.race.aim) Tr.nope(c); return true; } return G.race && G.race.aim && G.race.aim.indexOf(c) < 0; }
 
 /* ---------- sound and touch ---------- */
 var lastTick = 0, Au = Sound({
@@ -155,7 +156,7 @@ function show(v) {
 }
 function re() { var y = app.scrollTop; app.innerHTML = screens[view](); app.scrollTop = y; if (view === 'shop') Sh.mount(); if (view === 'valley') Va.mount(); }
 var acts = {
-  drop: function () { Dr.open(); }, vbuy: function () { Va.buy(); }, play: function (id) { play(id); }, train: function (i) { Tr.start(i); }, lesson: function () { lesson(); }, settings: function () { settings(); }, tab: function (t) { show(t); }, guide: function () { guide(); }, how: function () { how(); }, wild: wild, boss: function (i) { Q.meet(+i); }, legend: function (i) { Q.legend(+i); }, weekly: function () { Q.weekly(); }, shopcat: function (c) { Sh.cat(c); }, pick: function (v) { Sh.pick(v); }, buy: function () { Sh.buy(); }, group: function (id) { On.open(id); }, newgroup: function () { On.create(); }, circle: function () { On.connect(); }, invited: function (i) { On.offer(+i); }, race: function () { On.race(); }, maker: function () { Mo.maker(); }, story: function () { Mo.story(); }, bell: function () { On.bell(); }, live: function () { On.live(); }, tellgame: tellGame, newapp: function () { On.newApp(); }, joingroup: function () { On.join(); }, ginvite: function () { On.invite(); }, gleave: function () { On.leave(); }, gplay: function () { On.together(); }, friend: function (id, b) { On.flip(id, b); }, addback: function (id) { On.addback(id); }, nofriend: function (id) { On.nofriend(id); }, private: function () { On.goPrivate(); }, gwho: function (id) { On.poke(id); }, gcamp: function () { On.build(); re(); }, gtab: function (t) { On.setTab(t); re(); }, inbox: function (i) { On.inbox(+i); }, invite: function () { send(Ex.invite()); }, badge: function (i) { Ex.tell(+i); }, mode: function (k) { Q.mode(k); }, soft: function (v) { Q.soft(v); var y = app.scrollTop; app.innerHTML = screens.quest(); app.scrollTop = y; }, leap: skipAhead, lesson: function () { lesson(); },
+  side: function (k) { Si.open(k); }, drop: function () { Dr.open(); }, vbuy: function () { Va.buy(); }, play: function (id) { play(id); }, train: function (i) { Tr.start(i); }, lesson: function () { lesson(); }, settings: function () { settings(); }, tab: function (t) { show(t); }, guide: function () { guide(); }, how: function () { how(); }, wild: wild, boss: function (i) { Q.meet(+i); }, legend: function (i) { Q.legend(+i); }, weekly: function () { Q.weekly(); }, shopcat: function (c) { Sh.cat(c); }, pick: function (v) { Sh.pick(v); }, buy: function () { Sh.buy(); }, group: function (id) { On.open(id); }, newgroup: function () { On.create(); }, circle: function () { On.connect(); }, invited: function (i) { On.offer(+i); }, race: function () { On.race(); }, maker: function () { Mo.maker(); }, story: function () { Mo.story(); }, bell: function () { On.bell(); }, live: function () { On.live(); }, tellgame: tellGame, newapp: function () { On.newApp(); }, joingroup: function () { On.join(); }, ginvite: function () { On.invite(); }, gleave: function () { On.leave(); }, gplay: function () { On.together(); }, friend: function (id, b) { On.flip(id, b); }, addback: function (id) { On.addback(id); }, nofriend: function (id) { On.nofriend(id); }, private: function () { On.goPrivate(); }, gwho: function (id) { On.poke(id); }, gcamp: function () { On.build(); re(); }, gtab: function (t) { On.setTab(t); re(); }, inbox: function (i) { On.inbox(+i); }, invite: function () { send(Ex.invite()); }, badge: function (i) { Ex.tell(+i); }, mode: function (k) { Q.mode(k); }, soft: function (v) { Q.soft(v); var y = app.scrollTop; app.innerHTML = screens.quest(); app.scrollTop = y; }, leap: skipAhead, lesson: function () { lesson(); },
   month: function (d) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +d, 1); var y = app.scrollTop; app.innerHTML = screens.daily(); app.scrollTop = y; },
   hints: function () { buyHint(); re(); }, event: openEvent, hintpack: function () { Sh.pack(); }, saver: function () { Sh.saver(); },
   who: function (id) { F.pick(+id); }, add: function () { F.person(); }, me: function () { F.person(F.me()); }, duel: function () { F.duelSetup(); }, wifi: function () { F.wifi(); }, dare: function () { F.dare(); }, open: function () { F.openCode(); }, note: function () { F.note(); }, unshare: function () { F.unshare(); }
@@ -183,7 +184,7 @@ var screens = {
   },
   group: function () { return On.page(top); }, players: function () { return On.playersPage(top); },
   quest: function () { return Q.page(top('Adventures')); }, legends: function () { return Q.legendsPage(top('The Deep Woods')); },
-  valley: function () { return Va.page(top); }, shop: function () { return Sh.page(); }, train: function () { return Tr.page(top('Training camp')); }, clock: function () { return Q.clockPage(top('Against the clock')); },
+  valley: function () { return Va.page(top); }, side: function () { return Si.page(top); }, shop: function () { return Sh.page(); }, train: function () { return Tr.page(top('Training camp')); }, clock: function () { return Q.clockPage(top('Against the clock')); },
   family: function () {
     function card(a, pic, b, s) { return '<button class="item" data-a="' + a + '"><span class="pic">' + img(pic) + '</span><span class="sp"><h3>' + b + '</h3><span class="soft small">' + s + '</span></span>' + IC.next + '</button>'; }
     var m = F.me(), t = today(), P = R.people, h = '<div class="wrap">' + top('Family') + '<div class="people">' + P.map(function (p) { return '<button data-a="who ' + p.id + '" class="' + (p.id === R.cur ? 'on' : '') + '" aria-pressed="' + (p.id === R.cur) + '">' + face(p.who) + esc(p.name) + (R.fam.notes.some(function (n) { return n.to === p.id; }) ? '<i class="dot" aria-label="has a note"></i>' : '') + '</button>'; }).join('') + '<button data-a="add"><span class="face plus">' + IC.plus + '</span>Add</button></div>';
@@ -202,7 +203,7 @@ var screens = {
     return h + (m ? '<button class="btn" data-a="me">Change my name or animal</button>' : '') + '</div>';
   },
   trail: function () {
-    var h = '<div class="wrap">' + top('Trail'), cur = nextLevel();
+    var h = '<div class="wrap">' + top('Trail') + '<!--sides-->', cur = nextLevel();
     for (var s = 0; s * 10 < LEVELS.trail.length; s++) {
       if (s === ((cur - 1) / 10 | 0) && leaps().length) h += '<button class="btn" data-a="leap">Too easy? Skip ahead</button>';
       h += '<h3>' + STRETCH[s] + (s === 20 ? ' <span class="soft small">giant bonus boards</span>' : '') + '</h3><div class="leg">';
@@ -212,7 +213,7 @@ var screens = {
       }
       h += '</div>';
     }
-    return h + '<p class="soft small">A gold dot means you solved it without a mistake. Square levels give a bonus.</p><button class="btn" data-a="wild">Go beyond the trail</button></div>';
+    return h.replace('<!--sides-->', Si.cards()) + '<p class="soft small">A gold dot means you solved it without a mistake. Square levels give a bonus.</p><button class="btn" data-a="wild">Go beyond the trail</button></div>';
   },
   daily: function () {
     var t = today(); if (!calMonth) { calMonth = day(t); calMonth.setDate(1); }
@@ -234,7 +235,7 @@ var screens = {
   pack: function () {
     var st = S.st, h = '<div class="wrap"><button class="btn slim" data-a="tab shop">' + IC.back + 'Store</button>' + top('Badges and stats') + '<div class="stats"><div><b>' + st.solved + '</b>solved</div><div><b>' + (st.solved ? Math.round(st.flawless / st.solved * 100) : 0) + '%</b>no mistakes</div><div><b>' + streak() + '</b>day streak</div></div>';
     h += Ex.grid();
-    var b = Object.keys(S.best).sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10) || 'ENHU'.indexOf(a.slice(-1)) - 'ENHU'.indexOf(b.slice(-1)); });
+    var b = Object.keys(S.best).filter(function (k) { return k.slice(-1) !== 'r'; }).sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10) || 'ENHU'.indexOf(a.slice(-1)) - 'ENHU'.indexOf(b.slice(-1)); });
     h += '<h3>Best times</h3>' + (b.length ? '<table><tr><th>Board</th><th>Fastest</th><th>Average</th><th>Solved</th></tr>' + b.map(function (k) { var x = S.best[k], n = parseInt(k, 10); return '<tr><td>' + n + '×' + n + ' ' + DNAME[k.slice(-1)] + '</td><td>' + fmt(x.b) + '</td><td>' + fmt(Math.round(x.s / x.c)) + '</td><td>' + x.c + '</td></tr>'; }).join('') + '</table>' : '<p class="soft">Solve a board to log your first time.</p>');
     return h + '</div>';
   }
@@ -281,7 +282,7 @@ var TECH = [['One square left', 'If a row, column or patch has a single open squ
 function guide() { sheet('<h2>Field guide</h2><p class="soft">Every board can be solved with these ten ideas. No guessing needed.</p><div>' + TECH.map(function (t, i) { return '<details><summary>' + (i + 1) + '. ' + t[0] + '</summary><p>' + t[1] + '</p></details>'; }).join('') + '</div><button class="btn main" data-a="x">Close</button>', { x: function () { sheetClose(); } }, function () { if (G) { drawAll(); } }); }
 
 /* ---------- playing ---------- */
-var HOME = { t: 'camp', d: 'daily', s: 'season', e: 'camp', x: 'family', u: 'family' };
+var HOME = { r: 'side', t: 'camp', d: 'daily', s: 'season', e: 'camp', x: 'family', u: 'family' };
 function quit() { if (G.race && (G.race.kind === 'wifi' || G.race.team) && F.LK) return F.leave(true); if (G.race && G.race.kind === 'lesson') { S.seen = true; save(); } show(G.race ? G.race.game ? 'clock' : G.race.q ? 'quest' : { leap: 'trail', lesson: 'camp', train: 'train' }[G.race.kind] || 'family' : /valley/.test(G.id) ? 'valley' : HOME[G.p.kind]); }
 function look() { var c = colours(S.set.contrast ? CONTRAST : PALS[S.use.pal].c), h = G && G.race && G.race.hue || 0; h = h * 5 % c.length; return { set: h ? c.slice(h).concat(c.slice(0, h)) : c, contrast: S.set.contrast, frame: FRAMES[S.use.frame].c }; }
 function play(id, race) { // race: {kind:'dare', o:challenge} or {kind:'wifi'}
@@ -292,16 +293,17 @@ function play(id, race) { // race: {kind:'dare', o:challenge} or {kind:'wifi'}
     sheet('<div class="center" style="display:flex;flex-direction:column;gap:12px"><div style="width:84px">' + tent(S.use.tent, 'flick') + '</div><h2>Drawing a new map</h2><p class="soft">Checking that it has exactly one solution.</p></div><button class="btn" data-a="x">Cancel</button>', { x: function () { sheetClose(); } }, function () { waiting = null; if (G) show('camp'); });
     return make(a[1], +a[2], function () { if (waiting === id) { waiting = null; hide(); play(id, race); } });
   }
+  if (id[0] === 'r' && Si.intro(puzzle(id).rule, function () { play(id, race); })) return;
   if (G) leave();
   if (id[0] === 'e' && !race) make(id[2], +id.split(':')[2] + 1);                // have the next one ready
   var p = puzzle(id); if (race && race.title) p.title = race.title;
-  var P = Logic.make(p.str), sol = {}, sv = race ? null : S.games[id];
-  Logic.solve(P.reg, P.n, 1)[0].forEach(function (k, r) { sol[r * P.n + k] = 1; });
+  var P = Logic.make(p.str, false, p.rule), sol = {}, sv = race ? null : S.games[id];
+  Logic.solveP(P, 1)[0].forEach(function (k, r) { sol[r * P.n + k] = 1; });
   G = { id: id, p: p, P: P, n: P.n, sol: sol, b: new Array(P.N).fill(0), hist: [], lives: 3, time: 0, miss: 0, used: 0, free: (S.set.nolives || S.set.expert) && !race, x: !!S.set.expert && !race, mode: 'x', over: false, sp: [], race: race || null, cold: 0, hint: null, last: null };
   if (sv) { G.b = sv.b.split('').map(Number); G.lives = sv.l; G.time = sv.t; G.miss = sv.m; G.used = sv.h; G.free = sv.f; G.x = !!sv.x; G.sp = sv.sp || []; }
   nav.hidden = true; document.body.className = 'playing'; Skies.set(S.use.sky, isNight());
   app.innerHTML = '<div class="game"><div class="row"><button class="icon" data-a="exit" aria-label="Back">' + IC.back + '</button><div class="head sp"><b>' + p.title + '</b><span class="soft small">' + size(p) + '</span></div><button class="icon" data-a="settings" aria-label="Settings">' + IC.gear + '</button></div><div class="hud"><div class="lights"></div>' + '' + '<div class="clock"></div></div><div class="field"></div><div class="stage"><div class="board" role="grid" aria-label="Board"></div></div><div class="foot"></div></div>';
-  bind(app, { emotes: function () { Emo.tray(F.emote); }, exit: quit, settings: settings, undo: undo, clear: clear, mode: function () { G.mode = G.mode === 'x' ? 'tent' : 'x'; foot(); }, hint: hint, more: tellMe, skip: function () { Tut.skip(); }, tutnext: function () { Tut.next(); }, towl: function () { Tut.ask(); }, tnext: function () { Tr.next(); }, thelp: function () { Tr.help(); }, ok: endHint, doit: applyHint });
+  bind(app, { ruleinfo: function (k) { Si.info(k); }, emotes: function () { Emo.tray(F.emote); }, exit: quit, settings: settings, undo: undo, clear: clear, mode: function () { G.mode = G.mode === 'x' ? 'tent' : 'x'; foot(); }, hint: hint, more: tellMe, skip: function () { Tut.skip(); }, tutnext: function () { Tut.next(); }, towl: function () { Tut.ask(); }, tnext: function () { Tr.next(); }, thelp: function () { Tr.help(); }, ok: endHint, doit: applyHint });
   var bd = $('.board'); G.view = Board.make(bd, P, look); G.cells = G.view.cells; G.names = G.view.names;
   G.paint = function () { G.view.paint(); G.names = G.view.names; };
   Board.input(bd, {
@@ -321,11 +323,11 @@ function draw(c, pop) {
   e.setAttribute('aria-label', 'Row ' + ((c / G.n | 0) + 1) + ', column ' + (c % G.n + 1) + ', ' + G.names[G.P.reg[c]] + ', ' + ['open', 'ruled out', 'tent'][v]);
 }
 function drawAll(pop) {
-  var full = {}, err = G.free && !G.x ? conflicts() : {};
-  G.b.forEach(function (v, c) { if (v === 2) full[G.P.reg[c]] = 1; });
+  var full = {}, cnt = {}, err = G.free && !G.x ? conflicts() : {};
+  G.b.forEach(function (v, c) { if (v === 2) { var g = G.P.reg[c]; cnt[g] = (cnt[g] || 0) + 1; if (cnt[g] >= G.P.need[2 * G.n + g]) full[g] = 1; } });
   G.cells.forEach(function (e, c) { draw(c, pop === c); e.classList.toggle('dim', S.set.clash && !!full[G.P.reg[c]]); e.classList.toggle('err', !!err[c]); });
 }
-function conflicts() { var o = {}, t = tents(); t.forEach(function (a) { t.forEach(function (b) { if (a !== b && G.P.sees[a][b]) o[a] = 1; }); }); return o; }
+function conflicts() { var o = {}, t = tents(); t.forEach(function (a) { t.forEach(function (b) { if (a !== b && G.P.sees[a][b]) o[a] = 1; }); if (G.P.off[a]) o[a] = 1; }); G.P.twin.forEach(function (g) { var l = t.filter(function (c) { return G.P.reg[c] === g; }); if (l.length > 2) l.forEach(function (c) { o[c] = 1; }); }); if (t.length === G.n) G.P.fires.forEach(function (f, i) { if (!t.some(function (c) { return G.P.units[G.P.R + i].indexOf(c) >= 0; })) o[f] = 1; }); return o; }
 function tents() { var o = []; G.b.forEach(function (v, c) { if (v === 2) o.push(c); }); return o; }
 function hud() {
   var l = $('.lights'); if (!l) return;
@@ -373,9 +375,11 @@ function pitch(c) {
 }
 function why(c) {
   var P = G.P, n = G.n, t = tents().filter(function (x) { return P.sees[c][x]; });
+  if (P.off[c]) return { t: t, m: 'Too close to the water. Tents can’t sit right beside it.' };
+  var g = P.reg[c], tw = P.need[2 * n + g] > 1 ? tents().filter(function (x) { return P.reg[x] === g; }) : []; if (!t.length && tw.length > 1) return { t: tw, m: 'That patch already has both its tents.' };
   if (!t.length) return { t: t, m: 'No rule is broken yet, but a tent here can’t work out.' };
   var x = t[0], r = c / n | 0, k = c % n, r2 = x / n | 0, k2 = x % n;
-  return { t: t, m: Math.abs(r - r2) < 2 && Math.abs(k - k2) < 2 ? 'Too close. Tents can’t touch.' : r === r2 ? 'Row ' + (r + 1) + ' already has its tent.' : k === k2 ? 'Column ' + (k + 1) + ' already has its tent.' : 'The ' + G.names[P.reg[c]] + ' patch already has its tent.' };
+  return { t: t, m: Math.abs(r - r2) < 2 && Math.abs(k - k2) < 2 ? 'Too close. Tents can’t touch.' : r === r2 ? 'Row ' + (r + 1) + ' already has its tent.' : k === k2 ? 'Column ' + (k + 1) + ' already has its tent.' : P.reg[c] !== P.reg[x] ? 'That campfire already has its tent.' : 'The ' + G.names[P.reg[c]] + ' patch already has its tent.' };
 }
 function wrong(c) {
   var w = why(c), e = G.cells[c], bd = $('.board'); if (!G.race) G.lives--; G.miss++; push(); G.b[c] = 1;
@@ -405,7 +409,7 @@ function fail() {
 }
 
 /* ---------- hints ---------- */
-function uname(u) { var n = G.n; return u < n ? 'row ' + (u + 1) : u < 2 * n ? 'column ' + (u - n + 1) : 'the ' + G.names[u - 2 * n] + ' patch'; }
+function uname(u) { var n = G.n; return u < n ? 'row ' + (u + 1) : u < 2 * n ? 'column ' + (u - n + 1) : u >= G.P.R ? 'the campfire in row ' + ((G.P.fires[u - G.P.R] / n | 0) + 1) + ', column ' + (G.P.fires[u - G.P.R] % n + 1) : 'the ' + G.names[u - 2 * n] + ' patch'; }
 function list(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 function ulist(us) { var n = G.n, u = us.slice().sort(function (a, b) { return a - b; }); return u[0] < n ? 'rows ' + list(u.map(function (x) { return x + 1; })) : u[0] < 2 * n ? 'columns ' + list(u.map(function (x) { return x - n + 1; })) : 'the ' + list(u.map(function (x) { return G.names[x - 2 * n]; })) + ' patches'; }
 function cap(s) { return s[0].toUpperCase() + s.slice(1); }
@@ -416,15 +420,16 @@ function find() {
   var x = []; G.b.forEach(function (v, c) { if (v === 1) x.push(c); });
   var s = Logic.next(P, Logic.state(P, tents(), x)), U = function (us) { return [].concat.apply([], us.map(function (u) { return P.units[u]; })); };
   if (!s || s.broken !== undefined) { var c = +Object.keys(G.sol).filter(function (c) { return G.b[c] !== 2; })[0]; return { src: [c], aim: [c], good: true, quiet: true, nudge: 'There’s a tent you can place now.', text: 'A tent goes here.', act: 'Pitch it', set: 2 }; }
-  var a = s.units[0], t, up = tents(), lead = 'Counting the tents already up, ', missed = U(s.units).some(function (c) { return !G.b[c] && up.some(function (x) { return P.sees[x][c]; }); });
+  var n1 = G.n, a = s.units[0], t, up = tents(), wet = U(s.units).some(function (c) { return !G.b[c] && P.off[c] && !P.solid[c]; }), missed = U(s.units).some(function (c) { return !G.b[c] && up.some(function (x) { return P.sees[x][c]; }); }), lead = missed && wet ? 'Counting the tents already up and the river, ' : wet ? 'With the squares beside the river ruled out, ' : 'Counting the tents already up, '; missed = missed || wet;
+  var twin = a < P.R && P.need[a] > 1 && tents().filter(function (c) { return 2 * n1 + P.reg[c] === a; }).length === 0, round = a >= P.R;
   var nudge = {
     single: 'Look at ' + uname(a) + '. How many squares could still hold a tent?', claim: 'Look at ' + uname(a) + '. What do its open squares have in common?', lineclaim: 'Look at ' + uname(a) + '. Which patches could still use it?',
     overlap: 'Look at ' + uname(a) + '. Would any tent elsewhere leave it with no room?', chain: 'Look at ' + uname(a) + '. It’s tighter than it seems. Try imagining a tent somewhere and following it.'
   }[s.kind] || 'Look at ' + ulist(s.units) + ' together. ' + (s.kind === 'subset' ? 'How many lines do they share?' : 'How many patches do they share?');
-  if (s.kind === 'single') return { src: U(s.units), aim: s.place, good: true, nudge: nudge, text: (missed ? lead + uname(a) : cap(uname(a))) + ' has just one square left, so its tent goes there.', act: 'Pitch it', set: 2 };
+  if (s.kind === 'single') return { src: U(s.units), aim: s.place, good: true, nudge: nudge, text: (missed ? lead + uname(a) : cap(uname(a))) + (s.place.length > 1 ? ' has just two squares left and needs two tents, so both get one.' : round ? ' has just one open square around it, so its tent goes there.' : ' has just one square left, so its tent goes there.'), act: 'Pitch it', set: 2 };
   if (s.kind === 'claim') t = 'Every open square in ' + uname(a) + ' is in ' + uname(s.units[1]) + '. That line belongs to it, so nothing else fits there.';
   if (s.kind === 'lineclaim') t = cap(uname(a)) + ' only has openings in ' + uname(s.units[1]) + '. Its tent must be on that line, not elsewhere in the patch.';
-  if (s.kind === 'overlap') t = 'A tent on ' + (s.elim.length > 1 ? 'any marked square' : 'the marked square') + ' would leave ' + uname(a) + ' with no room.';
+  if (s.kind === 'overlap') t = 'A tent on ' + (s.elim.length > 1 ? 'any marked square' : 'the marked square') + ' would leave ' + uname(a) + (twin ? ' without room for both its tents.' : round ? ' with no tent beside it.' : ' with no room.');
   if (s.kind === 'subset') t = cap(ulist(s.units)) + ' fit entirely inside ' + ulist(s.into) + '. They use up those lines, so other patches can’t pitch there.';
   if (s.kind === 'cosubset') t = cap(ulist(s.units)) + ' only have openings in ' + ulist(s.into) + '. Those tents must be on those lines, so cross the patches off elsewhere.';
   if (s.kind === 'chain') t = 'Picture a tent on the marked square. ' + (s.chain.length > 1 ? 'It forces ' + (s.chain.length - 1) + ' more, and then ' : 'Then ') + uname(a) + ' has no room. So it can’t go here.';
@@ -444,7 +449,7 @@ function tellMe() { // second step: the answer, at no extra cost
   keep();
 }
 function endHint() { G.hint = null; $('.board').classList.remove('hinting'); G.cells.forEach(function (e) { e.classList.remove('src', 'aim', 'good'); }); say(''); foot(); if (G.race && G.race.kind === 'lesson') Tut.check(); }
-function applyHint() { var h = G.hint; endHint(); if (h.set === 2) return pitch(h.aim[0]); push(); h.aim.forEach(function (c) { G.b[c] = h.set; }); snd('x'); drawAll(); hud(); foot(); keep(); }
+function applyHint() { var h = G.hint; endHint(); if (h.set === 2) { var g0 = G; h.aim.forEach(function (c) { if (G === g0 && !G.over) pitch(c); }); return; } push(); h.aim.forEach(function (c) { G.b[c] = h.set; }); snd('x'); drawAll(); hud(); foot(); keep(); }
 
 /* ---------- finishing ---------- */
 /* the latest daily before k that isn't solved yet; once those run out, any other missed day */
@@ -482,10 +487,11 @@ function win() {
     if (first) { l.push(+id[2]); if (ev.id === id[1]) trackOf(ev).forEach(function (r) { if (r.at === l.length) { r.give(); notes.push(r.name + ' unlocked'); } }); }
     var fo = firstOpen(l, vy ? Va.size : 12); if (fo) nx = 's:' + id[1] + ':' + fo;
   }
+  if (p.kind === 'r') { var sr = Si.solved(id[1], +id[2]); first = sr.first; got += 2; notes = notes.concat(sr.notes); if (sr.next) nx = 'r:' + id[1] + ':' + sr.next; Si.set(id[1]); }
   if (!first) got = 0; else { if (flaw) got++; if (g.x) { got += 2; S.feat.expert = (S.feat.expert || 0) + 1; } }
   var w = week(); if (first) { w.n++; if (w.n === 10) { got += 5; hints += 2; notes.push('Weekly trek finished'); } }
   S.mallow += got; S.hints += hints; S.st.solved++; if (flaw) S.st.flawless++;
-  var bk = g.n + p.d, b = S.best[bk], rec = !b || g.time < b.b; if (!b) S.best[bk] = { b: g.time, s: g.time, c: 1 }; else { b.b = Math.min(b.b, g.time); b.s += g.time; b.c++; } if (rec && b) notes.push('Fastest ' + size(p) + ' yet');
+  var bk = g.n + p.d + (p.kind === 'r' ? 'r' : ''), b = S.best[bk], rec = !b || g.time < b.b; if (!b) S.best[bk] = { b: g.time, s: g.time, c: 1 }; else { b.b = Math.min(b.b, g.time); b.s += g.time; b.c++; } if (rec && b) notes.push('Fastest ' + size(p) + ' yet');
   if (p.kind === 'd' && id[1] === t && first) { var rk = On.rank('t'); if (rk) notes.push(rk); }
   save(); snd('win'); $('.board').classList.add('won'); celebrate(); setTimeout(Ex.check, 3000);
   setTimeout(function () {
@@ -553,6 +559,7 @@ var F = Family({ freebie: function (n) { freebie(n); }, raced: function () { Dr.
 function enter() { if (G) leave(); F.D = null; nav.hidden = true; document.body.className = 'playing'; Skies.set(S.use.sky, isNight()); }
 var Mo = More({ esc: esc, fmt: fmt, img: img, sheet: sheet, hide: hide, toast: toast, bind: bind, snd: snd, save: save, show: show, play: play, celebrate: celebrate, send: send, look: look, stage: stage, monday: monday, bosses: function () { return Q.BOSSES.length; }, DNAME: DNAME, F: F, enter: enter, home: function () { return Ex.HOME; }, get S() { return S; } });
 var Ba = Bash({ img: img, esc: esc, sheet: sheet, hide: hide, snd: snd, save: save, toast: toast, show: show, open: openEvent, celebrate: celebrate, pic: function (k, j) { return Sh.pic(k, j); }, name: function () { return F.me() ? F.me().name : ''; }, idle: function () { return view === 'camp' && TENTATIVE.idle(); }, atCamp: function () { return view === 'camp' && !G; }, busy: function () { return !!G || !TENTATIVE.idle(); }, refresh: function () { show(view === 'season' ? 'season' : 'camp'); }, get S() { return S; } });
+var Si = Sides({ sheet: sheet, hide: hide, img: img, save: save, puzzle: puzzle, size: size, DNAME: DNAME, show: function (v) { show(v); }, pic: function (k, j) { return Sh.pic(k, j); }, get XSVG() { return cross(); }, get S() { return S; } });
 var Va = Valley({ img: img, snd: snd, save: save, toast: toast, celebrate: celebrate, puzzle: puzzle, DNAME: DNAME, show: function (v) { show(v); }, pic: function (k, j) { return Sh.pic(k, j); }, get S() { return S; } });
 var Dr = Drops({ map: Va, img: img, sheet: sheet, hide: hide, toast: toast, snd: snd, save: save, bind: bind, today: today, pic: function (k, j) { return Sh.pic(k, j); }, use: function (k, j) { Sh.wear(k, j); }, refresh: function () { if (!G) show(view); }, get S() { return S; } });
 var Sh = Shop({ mapcard: function () { return Va.card(); }, dropcard: function () { return Dr.card(); }, theme: theme, boss: function (k) { return Q.name(k); }, esc: esc, img: img, sheet: sheet, hide: hide, toast: toast, snd: snd, save: save, celebrate: celebrate, purse: purse, top: top, look: look, puzzle: puzzle, F: F, buyHint: buyHint, HINTCOST: HINTCOST, re: re, get S() { return S; } });
@@ -568,7 +575,7 @@ var Q = Quest({ pic: function (k, j) { return Sh.pic(k, j); }, idle: function ()
   win: win, music: music, monday: monday, F: F, home: function () { return Ex.HOME; }, send: send, answer: function (f, c) { return On.answer(f, c); }, sendDare: function (t, c) { return On.sendDare(t, c); }, challenge: function (c, w, t) { On.challenge(c, w, t); }, champs: function (k) { return On.champs(k); }, img: img, esc: esc, fmt: fmt, sheet: sheet, hide: hide, toast: toast, snd: snd, talk: function (b, t) { Au.say(b, t); }, hush: function () { Au.hush(); }, voice: function (b) { if (S.set.voice) Au.voice(b); }, paint: function () { G.paint(); drawAll(); }, celebrate: celebrate, countCamp: countCamp, stage: stage, save: save, show: show, play: play, RAW: RAW, tents: tents, say: say, foot: foot, redraw: function () { drawAll(); hud(); },
   get G() { return G; }, get S() { return S; }, get R() { return R; }
 });
-theme(); show('camp');
+window.SIDES = Si; theme(); show('camp');
 if (!F.me()) { R.ver = GAME.number; F.person(null, null); } else if (!Ex.news()) F.mail();
 window.onShared(); On.sync();
 if (N && N.ready) N.ready();
