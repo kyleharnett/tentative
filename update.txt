@@ -1,5 +1,5 @@
-number=27
-version=4.9
+number=28
+version=4.9.1
 needs=2
-sha256=245cb87a96420ab2a992bbee3413cd72242e860106b6b86308b7aa8ab2da68a8
-notes=Every sky is now a real scene that moves, with a day and a night version. There’s a secret map to find, called Bigfoot’s Valley. Supply drops now go up to five stars. The Store has a Big spenders shelf for anyone saving up, and there are 13 more things to find in drops. In a race, the Emote button is now in the bottom bar.
+sha256=ca0d1f4e049eadd04dfb903b0af37240cc312325f7ba52d04316510820740378
+notes=The five-star supply drop is now a Starlight Camper, with string lights and all.
