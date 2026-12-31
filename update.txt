@@ -1,5 +1,5 @@
-number=24
-version=4.6
+number=25
+version=4.7
 needs=2
-sha256=1890f3f1f6bcd0eb1662f9b5ace2cdb49c4cbcb7fa9f703f35cbab273604788d
-notes=iPhones can now get notifications too, for challenges, races, cheers and invites. Look for the switch on the Family screen.
+sha256=594c662fe902a14308f26ba42f94f27b22faae567deb8869f27eb062e5805012
+notes=Supply drops now parachute into camp when you play. Tap four times to open one, and every tap might turn it into something better. Fifteen things can only be found in drops. Emotes are here too, with 29 in the Store, acted out big by your own animal in races and boss team-ups. Races have a new rule. Guess wrong and you freeze for 4 seconds while everyone else gets a free tent.
