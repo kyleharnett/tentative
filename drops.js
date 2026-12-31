@@ -44,7 +44,7 @@ function open() {
     if (!ready || !box) return; ready = false; var pk = box.querySelector('.pk'), was = tier; pk.classList.remove('jolt', 'up'); void pk.offsetWidth; tier = path[at]; box.querySelectorAll('.dp i')[at].className = tier > was ? 'on' : 'no'; at++;
     if (tier > was) { pk.innerHTML = X.img('p_drop' + tier); pk.classList.add('up'); paint(); X.snd(tier >= 3 ? 'win' : 'coin'); if (tier === BEST) box.classList.add('five'); say(stars(tier) + TIERS[tier].name + '!', tier === BEST ? 'Five stars! The best there is.' : at < TAPS ? TAPS - at + ' more ' + (TAPS - at === 1 ? 'try' : 'tries') : 'Opening…'); }
     else { pk.classList.add('jolt'); X.snd('x'); say(stars(tier) + TIERS[tier].name, at < TAPS ? 'No change. ' + (TAPS - at) + ' more ' + (TAPS - at === 1 ? 'try' : 'tries') : 'Opening…'); }
-    if (at === TAPS) return setTimeout(reveal, tier === BEST ? 1900 : tier === 3 ? 1300 : 950); setTimeout(function () { ready = true; }, 330);
+    if (at === TAPS || tier === BEST) return setTimeout(reveal, tier === BEST ? 1900 : tier === 3 ? 1300 : 950); setTimeout(function () { ready = true; }, 330);
   }
   function reveal() {
     if (!box) return; var o = show1(p), n = X.S.drops.n; box.classList.add('open'); X.snd('win');
