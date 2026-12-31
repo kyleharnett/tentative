@@ -1,5 +1,5 @@
-number=25
-version=4.7
+number=26
+version=4.8
 needs=2
-sha256=594c662fe902a14308f26ba42f94f27b22faae567deb8869f27eb062e5805012
-notes=Supply drops now parachute into camp when you play. Tap four times to open one, and every tap might turn it into something better. Fifteen things can only be found in drops. Emotes are here too, with 29 in the Store, acted out big by your own animal in races and boss team-ups. Races have a new rule. Guess wrong and you freeze for 4 seconds while everyone else gets a free tent.
+sha256=b7cd14e23553cddc7b80ede01b4b2f8cdc19b5c797e1240905ee599b1eb5cf09
+notes=Every sky is now a real scene that moves, with a day and a night version. There’s a secret map to find, called Bigfoot’s Valley. Supply drops now go up to five stars. The Store has a Big spenders shelf for anyone saving up, and there are 13 more things to find in drops. In a race, the Emote button is now in the bottom bar.
