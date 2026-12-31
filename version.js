@@ -1,1 +1,1 @@
-var GAME = { number: 22, name: "4.4", notes: "Ten Legends now haunt the Deep Woods, up from five. Meet the Raven Queen, the Weaver, the Straw Man, the Night Warden and the Long Winter. Each has its own trick, voice and prize, and you can play as them once they’re beaten. They still have to be earned, one at a time, and the Last Camper waits at the very end." };
+var GAME = { number: 23, name: "4.5", notes: "Settings has room to breathe. Long descriptions no longer run into each other." };
