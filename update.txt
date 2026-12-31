@@ -1,5 +1,5 @@
-number=29
-version=4.9.2
+number=30
+version=5.0
 needs=2
-sha256=8f6214dca1333d9633f4f24eef4c2fed1970913eb6f298824047aa43f107ce8f
-notes=The five-star supply drop is now a Starlight Camper, with string lights and all. Drop odds are rebalanced, so each star is harder to reach than the last.
+sha256=a3ac57f86e74bd037be68fb3289e0b18ee4aa9316d307a11c959088219cc911a
+notes=Four side trails, each with a new rule. Pitch around a river, put one tent by every campfire, fit two tents in one patch, or take on all three in Wild Country. Find them at the top of the Trail screen. Supply drops now open by roasting a marshmallow over the fire. The odds are the same.
