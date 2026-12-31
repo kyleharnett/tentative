@@ -1,5 +1,5 @@
-number=23
-version=4.5
+number=24
+version=4.6
 needs=2
-sha256=2306d98728a3904d86bb9df50b700b78b2cd40212c00ac0cb0ced1c24f11db90
-notes=Settings has room to breathe. Long descriptions no longer run into each other.
+sha256=1890f3f1f6bcd0eb1662f9b5ace2cdb49c4cbcb7fa9f703f35cbab273604788d
+notes=iPhones can now get notifications too, for challenges, races, cheers and invites. Look for the switch on the Family screen.
