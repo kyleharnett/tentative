@@ -173,10 +173,10 @@ function redraw() { if (!LK) return; strip(); if (LK.view === 'lobby') lobby(); 
 function lobby() {
   LK.view = 'lobby'; var ids = Object.keys(LK.players), host = LK.role === 'host', busy = LK.state === 'race';
   sheet('<h2>' + (host ? W.online ? 'Your room is open' : 'Race number' : 'You’re in') + '</h2>' + (host && W.online ? '<p class="soft">Invites sent. People appear here when they join.</p>' : host ? '<div class="big code">' + esc(LK.code) + '</div><p class="soft">On the other phones: Family, On the same Wi-Fi, then enter this number.</p>' : '<p class="soft">' + (busy ? 'They’re racing now. You’re in the next one.' : 'Waiting for the host to start.') + '</p>') +
-    '<div class="people">' + ids.map(function (k) { var p = LK.players[k]; return '<span>' + face(p.who) + esc(p.name) + '</span>'; }).join('') + '</div>' +
+    '<div class="people">' + ids.map(function (k) { var p = LK.players[k]; return '<span>' + face(p.who) + esc(p.name) + '</span>'; }).join('') + '</div>' + (ids.length > 1 ? Emo.row() : '') +
     (host && W.sendTo ? '<div class="seg" role="group" aria-label="Mode">' + [['race', 'Race each other'], ['team', 'Team up']].map(function (m) { return '<button data-a="m ' + m[0] + '" class="' + (LK.mode === m[0] ? 'on' : '') + '" aria-pressed="' + (LK.mode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' : '') +
     (host && LK.mode === 'team' ? '<div class="foes">' + X.Q.BOSSES.map(function (b, i) { return '<button data-a="b ' + i + '" class="' + (LK.boss === i ? 'on' : '') + '" aria-pressed="' + (LK.boss === i) + '">' + X.img('boss_' + b.k) + b.name.split(' ').pop() + '</button>'; }).join('') + '</div><button class="set" role="switch" aria-checked="' + LK.soft + '" data-a="soft"><span>Gentle<small>Smaller boards and more time</small></span><i class="tog"></i></button><button class="btn main" data-a="go"' + (ids.length < 2 ? ' disabled' : '') + '>' + (ids.length < 2 ? 'Waiting for players' : 'Fight together') + '</button>' : host ? '<div class="seg" role="group" aria-label="Difficulty">' + 'ENHU'.split('').map(function (d) { return '<button data-a="d ' + d + '" class="' + (LK.d === d ? 'on' : '') + '" aria-pressed="' + (LK.d === d) + '">' + DNAME[d] + '</button>'; }).join('') + '</div><button class="btn main" data-a="go"' + (ids.length < 2 ? ' disabled' : '') + '>' + (ids.length < 2 ? 'Waiting for players' : 'Start the race') + '</button>' + (ids.length > 1 && W.sendTo && !W.online ? Object.keys(LK.kin).length >= ids.length - 1 ? '<p class="soft small center">Everyone here shares one camp.</p>' : '<button class="btn" data-a="camp">Share one camp</button>' : '') : '') + '<button class="btn" data-a="x">Leave</button>',
-    { m: function (m) { LK.mode = m; lobby(); }, b: function (i) { LK.boss = +i; lobby(); }, soft: function () { LK.soft = !LK.soft; lobby(); }, d: function (d) { LK.d = d; lobby(); }, x: function () { leave(false); }, go: function () { launch(); }, camp: invite }, null, stay);
+    { c: emote, m: function (m) { LK.mode = m; lobby(); }, b: function (i) { LK.boss = +i; lobby(); }, soft: function () { LK.soft = !LK.soft; lobby(); }, d: function (d) { LK.d = d; lobby(); }, x: function () { leave(false); }, go: function () { launch(); }, camp: invite }, null, stay);
 }
 function launch() {
   if (LK.mode === 'team') { var rm = LK; wait('Setting up camp'); LK.view = ''; return X.Q.teamBoards(LK.boss, LK.soft, function (raws) { if (LK !== rm) return; LK.state = 'race'; tell({ k: 'team', i: LK.boss, raws: raws, soft: LK.soft ? 1 : 0 }); cast(); together(LK.boss, raws, LK.soft); }); }
@@ -201,6 +201,10 @@ function go(raw) {
   var left = 3; (function count() { if (!LK || LK.view !== 'race') return; if (left) { sheet('<div class="center col"><h2>Ready?</h2><div class="big">' + left + '</div></div>', {}, null, function () {}); X.snd('x'); left--; return setTimeout(count, 1000); } hide(); X.play('x:' + raw.slice(0, 20), { kind: 'wifi' }); strip(); X.snd('tent'); })();
 }
 function progress() { if (!LK || LK.view !== 'race') return; var c = X.tents().length; if (LK.role === 'host') { LK.players[0].c = c; cast(); } else tell({ k: 'p', c: c }); }
+function slip() { // I guessed wrong. True if someone can use the free tent; otherwise the wait is longer instead
+  if (!LK) return false; var n = X.G.n, any = Object.keys(LK.players).some(function (k) { var p = LK.players[k]; return +k !== LK.me && p.in && !p.done && n - p.c > 1; });
+  if (any) { if (LK.role === 'host') tell({ k: 'gift', n: me().name, f: 0 }); else tell({ k: 'gift' }); } return any;
+}
 function finished(g) {
   if (!LK) return; if (LK.role === 'host') { arrive(0, g.time); spread(); } else { tell({ k: 'done', t: g.time }); if (LK.kin[0]) tell(mineEntry()); }
   setTimeout(function () { if (X.G === g && LK) ending(); }, 1700);
@@ -209,14 +213,18 @@ function arrive(id, t) { var p = LK.players[id]; if (!p || p.done || LK.state !=
 function racers() { return Object.keys(LK.players).filter(function (k) { return LK.players[k].in; }); }
 function allIn() { return racers().every(function (k) { return LK.players[k].done; }); }
 function ending() {
-  LK.view = 'end'; var ids = racers().sort(function (a, b) { var x = LK.players[a], y = LK.players[b]; return (x.done || 99) - (y.done || 99); }), mine = LK.players[LK.me], done = allIn(), host = LK.role === 'host';
-  if (!LK.told && mine && mine.done && ids.length > 1) { LK.told = 1; ids.forEach(function (k) { var p = LK.players[k]; if (+k !== LK.me && (mine.done === 1 || p.done === 1)) record(p.name, p.who, mine.done === 1); }); }
-  sheet('<div class="center"><h2>' + (mine && mine.done === 1 ? 'You won!' : mine && mine.done ? 'You came ' + ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][mine.done] : 'Finishing') + '</h2></div><div class="board-list">' + ids.map(function (k, i) { var p = LK.players[k]; return '<div><b class="rank">' + (p.done || '') + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + '</span><b>' + (p.done ? fmt(p.t) : p.c + ' up') + '</b></div>'; }).join('') + '</div><div class="cheers">' + CHEERS.map(function (c, i) { return '<button data-a="c ' + i + '" aria-label="Send ' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+  Emo.close(); LK.view = 'end'; var ids = racers().sort(function (a, b) { var x = LK.players[a], y = LK.players[b]; return (x.done || 99) - (y.done || 99); }), mine = LK.players[LK.me], done = allIn(), host = LK.role === 'host';
+  if (!LK.told && mine && mine.done && ids.length > 1) { LK.told = 1; if (mine.done === 1) X.raced(); ids.forEach(function (k) { var p = LK.players[k]; if (+k !== LK.me && (mine.done === 1 || p.done === 1)) record(p.name, p.who, mine.done === 1); }); }
+  sheet('<div class="center"><h2>' + (mine && mine.done === 1 ? 'You won!' : mine && mine.done ? 'You came ' + ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][mine.done] : 'Finishing') + '</h2></div><div class="board-list">' + ids.map(function (k, i) { var p = LK.players[k]; return '<div><b class="rank">' + (p.done || '') + '</b>' + face(p.who) + '<span class="sp">' + esc(p.name) + '</span><b>' + (p.done ? fmt(p.t) : p.c + ' up') + '</b></div>'; }).join('') + '</div>' + Emo.row() +
     (host ? '<button class="btn main" data-a="again"' + (done ? '' : ' disabled') + '>' + (done ? 'Race again' : 'Waiting for the others') + '</button>' : '<p class="soft center">' + (done ? 'The host can start another race.' : 'Others are still racing.') + '</p>') + '<button class="btn" data-a="x">Leave</button>',
-    { c: function (i) { if (LK.role === 'host') { tell({ k: 'cheer', i: +i, n: me().name }); } else tell({ k: 'cheer', i: +i }); toast(CHEERS[i] + ' sent'); }, x: function () { leave(true); }, again: function () { LK.state = 'lobby'; cast(); lobby(); } }, null, stay);
+    { c: emote, x: function () { leave(true); }, again: function () { LK.state = 'lobby'; cast(); lobby(); } }, null, stay);
 }
-var CHEERS = ['👏', '🔥', '😂', '🏆', '😱'];
-function leave(toFamily) { shut(); LK = null; hide(); if (toFamily || X.G) X.show('family'); }
+function emote(k) { // k: a key in EMOTES. Copies older than 4.7 only know the five plain cheers, so i goes along too
+  if (!LK || !Emo.ok(k) || X.S.own.emo.indexOf(k) < 0) return; if (Emo.wait()) { toast('One at a time.'); return false; }
+  var o = { k: 'cheer', i: EMOTES[k].b, m: k }; if (LK.role === 'host') { o.n = me().name; o.w = me().who; } tell(o); Emo.show(k, { who: me().who, mine: 1 });
+}
+function heardEmote(o, name, who) { var k = Emo.ok(o.m) ? o.m : Emo.basic(o.i); if (k) Emo.show(k, { who: who, name: name }); return k; }
+function leave(toFamily) { Emo.close(); shut(); LK = null; hide(); if (toFamily || X.G) X.show('family'); }
 function guest(m) { // sanitise anything that came from another phone
   var out = {}; Object.keys(m || {}).slice(0, 8).forEach(function (k) { var p = m[k] || {}; if (/^\d+$/.test(k)) out[k] = { name: clean(p.name, 14) || 'Camper', who: okWho(p.who), c: p.c | 0, done: Math.min(8, p.done | 0), t: p.t | 0, in: p.in ? 1 : 0 }; }); return out;
 }
@@ -256,10 +264,11 @@ window.onLink = function (type, id, text) {
     if (!LK.players[id]) return;
     if (o.k === 'join' && R().fam.id) { LK.kin[id] = 1; to(id, { k: 'fam', id: R().fam.id }); swap(id); return cast(); }
     if (o.k === 'camp' && LK.kin[id]) { if (store(o)) spread(); return; }
+    if (o.k === 'gift') { var gp = LK.players[id], tg = Date.now(); if (LK.state !== 'race' || gp.done || tg - (gp.g || 0) < 3500) return; gp.g = tg; tell({ k: 'gift', n: gp.name, f: id }); return X.freebie(gp.name); }
     if (o.k === 'p') { LK.players[id].c = Math.max(0, Math.min(12, o.c | 0)); return cast(); }
     if (o.k === 'op' || o.k === 'oops') { Object.keys(LK.players).forEach(function (k) { if (+k && +k !== id) to(+k, { k: o.k, at: o.at | 0, d: o.d, s: o.s, n: LK.players[id].name }); }); return X.Q.heard(o, LK.players[id].name); }
     if (o.k === 'done') return arrive(id, o.t);
-    if (o.k === 'cheer' && CHEERS[o.i]) { var nm = LK.players[id].name; toast(nm + ' ' + CHEERS[o.i]); return tell({ k: 'cheer', i: o.i, n: nm }); }
+    if (o.k === 'cheer') { var pl = LK.players[id], ek = heardEmote(o, pl.name, pl.who); if (ek) tell({ k: 'cheer', i: EMOTES[ek].b, m: ek, n: pl.name, w: pl.who, f: id }); return; }
     return;
   }
   if (type === 'open') return hello();
@@ -272,7 +281,8 @@ window.onLink = function (type, id, text) {
   if (o.k === 'team') return together(o.i | 0, o.raws, !!o.soft);
   if (o.k === 'op' || o.k === 'oops' || o.k === 'left') return X.Q.heard(o, clean(o.n, 14) || (LK.players[0] || {}).name || 'The host');
   if (o.k === 'go' && typeof o.raw === 'string') return go(o.raw);
-  if (o.k === 'cheer' && CHEERS[o.i] && o.n !== me().name) toast(clean(o.n, 14) + ' ' + CHEERS[o.i]);
+  if (o.k === 'gift') { if (+o.f !== LK.me && LK.view === 'race') X.freebie(clean(o.n, 14) || 'Someone'); return; }
+  if (o.k === 'cheer' && (o.f === undefined ? o.n !== me().name : +o.f !== LK.me)) heardEmote(o, clean(o.n, 14) || 'Camper', okWho(o.w));
 };
 var beats = 0;
 setInterval(function () { if (!LK || LK.me < 0 || (W && W.online && ++beats % 3)) return; if (LK.role === 'host') tell({ k: 'room', p: LK.players, s: LK.state }); else tell({ k: 'ping' }); }, 4000);
@@ -303,8 +313,9 @@ function begin(raws) {
     s.up = function () { return s.b.filter(function (v) { return v === 2; }).length; };
     s.draw = function (pop) { s.b.forEach(function (v, c) { var e = s.view.cells[c]; if (e._v !== v) { e._v = v; e.innerHTML = v === 1 ? X.XSVG : v === 2 ? tent(X.S.use.tent, c === pop ? 'pop' : '') : ''; } }); var n = s.up(); el.querySelector('.pips').innerHTML = Array(P.n + 1).join('x').split('').map(function (_, k) { return '<i class="' + (k < n ? 'on' : '') + '"></i>'; }).join(''); };
     s.shout = function (t) { el.querySelector('.shout').textContent = t; };
+    s.free = function () { var l = Object.keys(sol).map(Number).filter(function (c) { return s.b[c] !== 2; }), c = l[Math.random() * l.length | 0]; s.b[c] = 2; s.last = null; s.draw(c); Live.puff(s.view.cells[c]); s.shout('Free tent!'); setTimeout(function () { if (!d.over && Date.now() > s.cold) s.shout(''); }, 1300); };
     function pitch(c) {
-      if (!sol[c]) { s.b[c] = 1; s.miss++; s.cold = Date.now() + 3000; X.snd('bad'); bd.classList.add('iced', 'shake'); s.draw(); return setTimeout(function () { bd.classList.remove('iced', 'shake'); }, 3000); }
+      if (!sol[c]) { s.b[c] = 1; s.miss++; var ot = d.sides[1 - i], ok = ot.P.n - ot.up() > 1, ms = ok ? 4000 : 10000; s.cold = Date.now() + ms; X.snd('bad'); bd.classList.add('iced', 'shake'); s.draw(); s.shout(ok ? 'Wait!' : 'Wait 10!'); if (ok) ot.free(); return setTimeout(function () { bd.classList.remove('iced', 'shake'); if (!d.over) s.shout(''); }, ms); }
       s.b[c] = 2; X.snd('tent'); s.draw(c); Live.puff(s.view.cells[c]); if (s.up() === P.n) won(i);
     }
     Board.input(bd, { n: P.n, cells: s.view.cells, flip: i === 1, get: function (c) { return s.b[c]; }, on: function () { return d.live && !d.over && Date.now() > s.cold; }, start: function () {}, mark: function (c, v) { s.b[c] = v; s.draw(); X.snd('x'); }, end: function () { s.last = null; },
@@ -319,6 +330,6 @@ function begin(raws) {
   }
 }
 
-return { settle: settle, versus: versus, me: me, person: person, pick: pick, mail: mail, note: note, away: away, dev: dev, openDare: openDare, dareCode: dareCode, lastSolved: lastSolved, total: total, hostOnline: hostOnline, joinOnline: joinOnline, unshare: unshare, move: move, dare: dare, openCode: openCode, dareText: dareText, encode: encode, decode: decode, strip: strip, raceWin: raceWin, wifi: wifi, leave: leave, progress: progress, duelSetup: duelSetup,
+return { slip: slip, emote: emote, settle: settle, versus: versus, me: me, person: person, pick: pick, mail: mail, note: note, away: away, dev: dev, openDare: openDare, dareCode: dareCode, lastSolved: lastSolved, total: total, hostOnline: hostOnline, joinOnline: joinOnline, unshare: unshare, move: move, dare: dare, openCode: openCode, dareText: dareText, encode: encode, decode: decode, strip: strip, raceWin: raceWin, wifi: wifi, leave: leave, progress: progress, duelSetup: duelSetup,
   get D() { return D; }, set D(v) { D = v; }, get LK() { return LK; } };
 };
