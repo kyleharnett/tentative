@@ -6,6 +6,13 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (window.WEB_NEW && TENTATIVE.idle()) return location.reload(); if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {}); });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   var link = /(CAMP|TENT)\.[\w-]+\.[a-z0-9]{3}/.exec(location.hash), android = /Android/.test(navigator.userAgent), APK = 'Tentative.apk', here = location.origin + location.pathname, get = /[?&]get\b/.test(location.search); link = link && link[0];
+  /* notifications: used by online.js. On an iPhone these exist only in the copy on the Home Screen. */
+  var PUB = 'BDc14uhW2fgw3UTlpD6S_pF6Hakh-Dp6jylfDdM3VkC4SYYc23w368kVz2snScXkb4TAv5DHSm7fwVmTMXu3PeY'; function raw(s) { return Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }); }
+  window.PUSHER = {
+    can: function () { return !!(navigator.serviceWorker && window.PushManager && window.Notification && (standalone || !(ios || android))); },
+    ask: function () { return new Promise(function (ok) { var p = Notification.requestPermission(ok); if (p && p.then) p.then(ok, function () { ok('default'); }); }); },
+    sub: function (on) { return navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription().then(function (s) { if (!on || s) return s; return Notification.permission === 'granted' ? r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw(PUB) }) : null; }); }).then(function (s) { return s && s.toJSON(); }); }
+  };
   function mem(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} }
   function open() { if (!link || (standalone && mem('tent-link') === link)) return; if (standalone) mem('tent-link', link); else history.replaceState(null, '', location.pathname); window.LINK = link; window.onShared(); }
   window.addEventListener('hashchange', function () { if (/(CAMP|TENT)\./.test(location.hash)) location.reload(); });
