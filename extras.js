@@ -42,7 +42,24 @@ function newYear() { var d = X.key().slice(5); return d === '12-31' || d === '01
 /* one free supply drop for every player, once each: a new key here is a new treat */
 var TREAT = 'roast1';
 function treat() { var s = X.S; if (!X.F.me() || s.feat[TREAT]) return; s.feat[TREAT] = 1; s.drops.n++; X.save(); setTimeout(function () { X.toast('A present for everyone: a free supply drop to roast!'); }, newYear() ? 3400 : 1000); }
-function gift() { if (!newYear() || !X.F.me()) return; var k = X.key(), y = +k.slice(0, 4) + (k.slice(5) === '12-31' ? 1 : 0); if (X.S.feat.ny === y) return; X.S.feat.ny = y; X.S.mallow += 20; X.save(); X.toast('Happy New Year! 20 marshmallows for ' + y + '.'); X.snd('win'); }
+/* presents sent out to everybody without a new version. [{ id, t: title, d: drops, m: marshmallows, h: hints, until }], each given once per player.
+   Amounts are capped here too, so a typo can't hand out a million. */
+var POST = window.TL_RING !== undefined ? window.TL_RING : 'https://ring.tentative-game.workers.dev', parcels = [], postAt = 0;
+function quiet() { return !document.hidden && X.idle() && TENTATIVE.idle() && X.F.me() && X.S.seen; }
+function post() {
+  if (!POST || !quiet()) return; if (Date.now() - postAt < 45000) return unwrap(); postAt = Date.now();
+  fetch(POST + '/gifts', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (l) { if (Array.isArray(l)) { parcels = l.slice(0, 20); unwrap(); } }).catch(function () {});
+}
+function unwrap() {
+  if (!quiet()) return; var s = X.S, now = Date.now(), g = parcels.filter(function (p) { return p && /^[\w-]{1,24}$/.test(p.id) && !s.feat['g_' + p.id] && now < Date.parse(p.until); })[0]; if (!g) return;
+  function n(v, top) { return Math.max(0, Math.min(top, v | 0)); } var d = n(g.d, 5), m = n(g.m, 1000), h = n(g.h, 50); if (!d && !m && !h) return;
+  s.feat['g_' + g.id] = 1; s.drops.n += d; s.mallow += m; s.hints += h; X.save(); X.snd('win'); TENTATIVE.show('camp');
+  var what = [[d, 'p_chute', d === 1 ? 'A supply drop' : d + ' supply drops'], [m, 'p_mallow', m + ' marshmallow' + (m === 1 ? '' : 's')], [h, 'who_owl', h + ' hint' + (h === 1 ? '' : 's')]].filter(function (w) { return w[0]; });
+  X.sheet('<div class="center col"><h2>' + esc(String(g.t || 'A present for everyone!').slice(0, 60)) + '</h2><div class="parcel">' + what.map(function (w) { return '<span>' + X.img(w[1]) + '<b>' + w[2] + '</b></span>'; }).join('') + '</div></div>' + (d ? '<button class="btn main" data-a="go">Roast it now</button><button class="btn" data-a="x">Save it for later</button>' : '<button class="btn main" data-a="x">Thanks!</button>'),
+    { x: X.hide, go: function () { X.hide(); TENTATIVE.Dr.open(); } });
+}
+setInterval(post, 15000);
+function gift() { setTimeout(post, 1500); if (!newYear() || !X.F.me()) return; var k = X.key(), y = +k.slice(0, 4) + (k.slice(5) === '12-31' ? 1 : 0); if (X.S.feat.ny === y) return; X.S.feat.ny = y; X.S.mallow += 20; X.save(); X.toast('Happy New Year! 20 marshmallows for ' + y + '.'); X.snd('win'); }
 
 /* ---------- updates ---------- */
 var N = X.N, last = { state: '', version: '' }, asked = false;
