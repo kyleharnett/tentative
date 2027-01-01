@@ -12,7 +12,7 @@ var BADGES = [
   ['expert', 'Off the grid', 'Solve 10 boards in Expert mode', 'p_compass', function () { return f('expert') >= 10; }],
   ['trail', 'Trail’s end', 'Solve all 210 trail levels', 'p_post', function () { return Object.keys(X.S.trail).length >= LEVELS.trail.length; }],
   ['grizz', 'Friend of Grizz', 'Beat Old Grizz', 'boss_bear', function () { return boss('bear'); }, 'crown'],
-  ['iron', 'Untouchable', 'Beat Old Grizz at full strength without losing a lantern', 'p_trophy', function () { return f('iron'); }],
+  ['iron', 'Untouchable', 'Beat Old Grizz on Hard without losing a lantern', 'p_trophy', function () { return f('iron'); }],
   ['week', 'Bounty hunter', 'Beat a weekly boss', 'boss_raccoon', function () { return f('week'); }, 'party'],
   ['blitz', 'Quick pegs', 'Clear 10 boards in one Blitz', 'p_duel', function () { return X.S.blitz >= 10; }, 'cap'],
   ['hike', 'Long hauler', 'Clear 6 boards in one Long Hike', 'p_map', function () { return X.S.hike >= 6; }],

@@ -336,7 +336,7 @@ function conflicts() { var o = {}, t = tents(); t.forEach(function (a) { t.forEa
 function tents() { var o = []; G.b.forEach(function (v, c) { if (v === 2) o.push(c); }); return o; }
 function hud() {
   var l = $('.lights'); if (!l) return;
-  l.innerHTML = G.race && G.race.lamps !== undefined ? [0, 1, 2, 3, 4].slice(0, Math.max(3, G.race.lamps)).map(function (i) { return lantern(G.race.lamps > i); }).join('') : G.race ? '<span class="soft">' + tents().length + ' of ' + G.n + ' tents</span>' : G.free ? '<span class="soft">' + tents().length + ' of ' + G.n + ' tents</span>' : lantern(G.lives > 0) + lantern(G.lives > 1) + lantern(G.lives > 2);
+  l.innerHTML = G.race && G.race.lamps !== undefined ? [0, 1, 2, 3, 4].slice(0, Math.max(G.race.night ? 2 : 3, G.race.lamps)).map(function (i) { return lantern(G.race.lamps > i); }).join('') : G.race ? '<span class="soft">' + tents().length + ' of ' + G.n + ' tents</span>' : G.free ? '<span class="soft">' + tents().length + ' of ' + G.n + ' tents</span>' : lantern(G.lives > 0) + lantern(G.lives > 1) + lantern(G.lives > 2);
   l.setAttribute('role', 'img'); l.setAttribute('aria-label', G.free || G.race ? tents().length + ' of ' + G.n + ' tents' : G.lives + ' of 3 lanterns lit');
   $('.clock').textContent = G.race && G.race.q ? Q.clock(G) : S.set.timer || G.race ? fmt(G.time) : '';
 }

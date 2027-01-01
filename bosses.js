@@ -1,5 +1,5 @@
 /* Tentative – the wider cast. Each boss teases, but nobody is mean.
-   Rows: key, name, what, tricks, boards at full strength, gentle boards, seconds for a charge (full, gentle), place, music, music speed, lines.
+   Rows: key, name, what, tricks, boards on Hard, boards on Easy, seconds for a charge (Hard, Easy), place, music, music speed, lines.
    Lines: story, boss opens, you answer, boss at the end, you at the end, jeers, taunts, praise, when you lose. */
 var CAST = [
 ['skunk', 'Lady Whiffington', 'who clears a room', 'fog', '8N', '6E', 0, 'day', 'm_frog', 1.12, ['Everyone at the picnic suddenly holds their nose.', 'Do I smell fear? Oh wait. That’s me.', 'I brought a clothes peg. Bring it on.', 'You didn’t even flinch! I’m touched.', 'I’ll just wave from over here.', ['Phew! And I thought I stank.', 'That move was a real stinker.', 'Smells like a mistake.'], ['It’s called perfume, darling.', 'Something’s off, and for once it isn’t me.', 'Breathe in. Regret it. Carry on.', 'I’m the breath of fresh air this camp needed.'], ['Well, that was fragrant.', 'Ooh, not too shabby.', 'You’ve got a nose for this.'], 'Sniff, sniff. Yep. That’s defeat.']],
