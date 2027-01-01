@@ -1,5 +1,5 @@
-number=35
-version=5.5
+number=36
+version=5.6
 needs=2
-sha256=b364f64612bbd519e478aa4aa6ad3fec88adb25c0c5c9a04ebf2e4dcf07c889b
-notes=There’s land past Bigfoot’s Valley, and it never ends. Open the atlas from Camp to find frozen peaks, painted deserts, floating isles and more. Every region has twenty new boards, its own prizes and a patch to earn. Each one costs a little more than the last.
+sha256=1268c1e71a5f5e229b97907d580813353ba60a085ab0a183c26cd3e3ecca9055
+notes=Bosses now come in Easy, Hard and Nightmare. Medals show how you beat each one, and harder wins pay more. Beat a boss alone on Hard to play as them, or on Nightmare to turn them gold. Every icon you already have is still yours.
