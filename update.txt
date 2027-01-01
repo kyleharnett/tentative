@@ -1,5 +1,5 @@
-number=31
-version=5.1
+number=32
+version=5.2
 needs=2
-sha256=38a9c7bded6a25bd18cf30166f0a000e30465dd9484b38d31e03656a2b30b4bd
-notes=Roasting a marshmallow now takes a little skill. Your prize lands first and you can never lose it. Then let go while the marshmallow is gold to win 3 extra.
+sha256=938b5fceecf8ff4d0a955d8291cdee21f3c5d5dce8d87df5a9400afae53ede2a
+notes=A present for everyone. There’s a free supply drop waiting at your camp, ready to roast. Let go on gold to win 3 extra marshmallows.
