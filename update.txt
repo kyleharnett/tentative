@@ -1,5 +1,5 @@
-number=34
-version=5.4
+number=35
+version=5.5
 needs=2
-sha256=9011f00db1fdfd20fbb94a1df7473ab9c780f6db9108f46c1ccfac2c53841a48
-notes=You can replay the tutorial any time. Scroll to the bottom of Camp and tap Replay tutorial. There’s a new lesson where the owl solves a whole board and explains every move.
+sha256=b364f64612bbd519e478aa4aa6ad3fec88adb25c0c5c9a04ebf2e4dcf07c889b
+notes=There’s land past Bigfoot’s Valley, and it never ends. Open the atlas from Camp to find frozen peaks, painted deserts, floating isles and more. Every region has twenty new boards, its own prizes and a patch to earn. Each one costs a little more than the last.
