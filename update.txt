@@ -1,5 +1,5 @@
-number=30
-version=5.0
+number=31
+version=5.1
 needs=2
-sha256=a3ac57f86e74bd037be68fb3289e0b18ee4aa9316d307a11c959088219cc911a
-notes=Four side trails, each with a new rule. Pitch around a river, put one tent by every campfire, fit two tents in one patch, or take on all three in Wild Country. Find them at the top of the Trail screen. Supply drops now open by roasting a marshmallow over the fire. The odds are the same.
+sha256=38a9c7bded6a25bd18cf30166f0a000e30465dd9484b38d31e03656a2b30b4bd
+notes=Roasting a marshmallow now takes a little skill. Your prize lands first and you can never lose it. Then let go while the marshmallow is gold to win 3 extra.
