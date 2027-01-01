@@ -1,5 +1,5 @@
-number=33
-version=5.3
+number=34
+version=5.4
 needs=2
-sha256=285bb9929017337857a15900d6d86e664aa7ce9c493ae95d0dd86a92c8ca9726
-notes=Roasting is harder now. The marker swings back and forth and speeds up, so pick your moment. Your prize is still always safe. Presents can also land at your camp at any time.
+sha256=9011f00db1fdfd20fbb94a1df7473ab9c780f6db9108f46c1ccfac2c53841a48
+notes=You can replay the tutorial any time. Scroll to the bottom of Camp and tap Replay tutorial. There’s a new lesson where the owl solves a whole board and explains every move.
