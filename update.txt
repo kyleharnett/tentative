@@ -1,5 +1,5 @@
-number=32
-version=5.2
+number=33
+version=5.3
 needs=2
-sha256=938b5fceecf8ff4d0a955d8291cdee21f3c5d5dce8d87df5a9400afae53ede2a
-notes=A present for everyone. There’s a free supply drop waiting at your camp, ready to roast. Let go on gold to win 3 extra marshmallows.
+sha256=285bb9929017337857a15900d6d86e664aa7ce9c493ae95d0dd86a92c8ca9726
+notes=Roasting is harder now. The marker swings back and forth and speeds up, so pick your moment. Your prize is still always safe. Presents can also land at your camp at any time.
