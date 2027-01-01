@@ -143,7 +143,7 @@ function bind(el, acts) {
 /* ---------- screens ---------- */
 var view = 'camp', calMonth = null, G = null;
 var TABS = [['camp', 'Camp'], ['trail', 'Trail'], ['daily', 'Daily'], ['family', 'Family'], ['shop', 'Store']], NAVIMG = { camp: 'tent_ridge', trail: 'p_post', daily: 'p_cal', shop: 'hat_wizard' };
-function show(v) {
+function show(v) { if (v === 'camp') Ex.treat();
   if (G) leave(); F.D = null; Q.stop(); view = v; nav.hidden = false; document.body.className = '';
   nav.innerHTML = TABS.map(function (t) { return '<button data-a="tab ' + t[0] + '"' + (v === t[0] || (v === 'pack' && t[0] === 'shop') ? ' aria-current="page"' : '') + '>' + (NAVIMG[t[0]] ? img(NAVIMG[t[0]]) : critter(F.me() ? F.me().who : 'bear') + (On && On.count() ? '<i class="dot" aria-label="new"></i>' : '')) + t[1] + '</button>'; }).join('');
   bind(nav, { tab: function (t) { calMonth = null; show(t); } });

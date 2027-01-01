@@ -39,6 +39,9 @@ function tell(i) { var b = BADGES[i], g = (X.S.badges || {})[b[0]]; X.toast(b[2]
 var HOME = 'https://kyleharnett.github.io/tentative/';
 function invite() { return '⛺ Come camping with me in Tentative, a free puzzle game. Tap to play:\n' + HOME; }
 function newYear() { var d = X.key().slice(5); return d === '12-31' || d === '01-01'; }
+/* one free supply drop for every player, once each: a new key here is a new treat */
+var TREAT = 'roast1';
+function treat() { var s = X.S; if (!X.F.me() || s.feat[TREAT]) return; s.feat[TREAT] = 1; s.drops.n++; X.save(); setTimeout(function () { X.toast('A present for everyone: a free supply drop to roast!'); }, newYear() ? 3400 : 1000); }
 function gift() { if (!newYear() || !X.F.me()) return; var k = X.key(), y = +k.slice(0, 4) + (k.slice(5) === '12-31' ? 1 : 0); if (X.S.feat.ny === y) return; X.S.feat.ny = y; X.S.mallow += 20; X.save(); X.toast('Happy New Year! 20 marshmallows for ' + y + '.'); X.snd('win'); }
 
 /* ---------- updates ---------- */
@@ -63,5 +66,5 @@ function news() { // shown once after each new version
   if (!X.F.me() || X.R.ver === GAME.number) return; var first = X.R.ver === undefined && !X.S.st.solved; X.R.ver = GAME.number; X.save(); if (first) return;
   X.sheet('<h2>New in ' + GAME.name + '</h2><ul class="news">' + GAME.notes.split('. ').map(function (n) { return '<li>' + esc(n.replace(/\.$/, '')) + '</li>'; }).join('') + '</ul><button class="btn main" data-a="x">Let’s go</button>', { x: function () { X.close(); } }, function () { X.F.mail(); }); return true;
 }
-return { HOME: HOME, invite: invite, newYear: newYear, gift: gift, check: check, grid: grid, tell: tell, updates: page, line: line, news: news };
+return { HOME: HOME, invite: invite, newYear: newYear, gift: gift, treat: treat, check: check, grid: grid, tell: tell, updates: page, line: line, news: news };
 };

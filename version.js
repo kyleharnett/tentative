@@ -1,1 +1,1 @@
-var GAME = { number: 31, name: "5.1", notes: "Roasting a marshmallow now takes a little skill. Your prize lands first and you can never lose it. Then let go while the marshmallow is gold to win 3 extra." };
+var GAME = { number: 32, name: "5.2", notes: "A present for everyone. There’s a free supply drop waiting at your camp, ready to roast. Let go on gold to win 3 extra marshmallows." };
