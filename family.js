@@ -61,6 +61,7 @@ function own(str, n) { // a homemade board from someone else: check it before tr
 function valid(id) {
   var a = id.split(':'), n = +a[a.length - 1];
   if (a[0] === 'r') return a.length === 3 && SIDES.has(a[1], n);
+  if (a[0] === 'w') return a.length === 3 && TENTATIVE.La.has(+a[1], n);
   if (a[0] === 't') return a.length === 2 && n >= 1 && n <= LEVELS.trail.length && n % 1 === 0;
   if (a[0] === 'd') return a.length === 2 && /^\d{4}-\d\d-\d\d$/.test(a[1]) && a[1] >= '2026-01-05';
   if (a[0] === 's') return a.length === 3 && /^\d{4}_(winter|spring|summer|autumn)$/.test(a[1]) && n >= 1 && n <= 12 && n % 1 === 0;

@@ -1,1 +1,1 @@
-var GAME = { number: 34, name: "5.4", notes: "You can replay the tutorial any time. Scroll to the bottom of Camp and tap Replay tutorial. There’s a new lesson where the owl solves a whole board and explains every move." };
+var GAME = { number: 35, name: "5.5", notes: "There’s land past Bigfoot’s Valley, and it never ends. Open the atlas from Camp to find frozen peaks, painted deserts, floating isles and more. Every region has twenty new boards, its own prizes and a patch to earn. Each one costs a little more than the last." };
