@@ -19,7 +19,7 @@ function count() { return SKILLS.filter(function (_, i) { return done()[i]; }).l
 function page(top) {
   var n = count(), nx = 0; while (nx < 10 && done()[nx]) nx++;
   return '<div class="wrap"><button class="btn slim" data-a="tab camp">' + IC.back + 'Camp</button>' + top + '<p class="soft">Ten techniques solve every board, with no guessing. Learn one, then try it on real positions.</p><div class="item flat"><span class="sp"><h3>' + n + ' of 10 learned</h3><div class="bar"><i style="width:' + n * 10 + '%"></i></div></span></div>' +
-    '<button class="item" data-a="lesson"><span class="pic">' + X.img('p_compass') + '</span><span class="sp"><h3>Learn to play</h3><span class="soft small">The tutorial: rules, lanterns and hints</span></span>' + IC.next + '</button>' +
+    '<button class="item" data-a="lesson"><span class="pic">' + X.img('p_compass') + '</span><span class="sp"><h3>Replay the tutorial</h3><span class="soft small">Watch the owl solve one, or try it with help</span></span>' + IC.next + '</button>' +
     PARTS.map(function (p) { return '<h3>' + p[0] + '</h3>' + SKILLS.slice(p[1], p[2]).map(function (s, j) { var i = p[1] + j; return '<button class="item' + (i === nx ? ' bosscard' : '') + '" data-a="train ' + i + '"><span class="pic">' + X.img(s.pic) + '</span><span class="sp"><h3>' + (i + 1) + '. ' + s.name + '</h3><span class="small">' + (done()[i] ? 'Learned. Tap for fresh practice' : i === nx ? n ? 'Up next' : 'Start here' : 'One example, three to solve') + '</span></span>' + (done()[i] ? '<i class="tickd">' + X.img('p_trophy') + '</i>' : IC.next) + '</button>'; }).join(''); }).join('') + '</div>';
 }
 function start(i) { i = +i; open(i, 0, (X.S.trainAt[i] || 0)); }

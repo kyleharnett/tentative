@@ -327,3 +327,4 @@ nav button{position:relative}nav .dot{right:22%;top:4px;width:15px;height:15px;b
 .safe{display:flex;align-items:center;gap:7px;margin-top:20px;font-size:16px;font-weight:700;color:#B9F0C4}.safe svg{width:20px;height:20px;flex:none}.plus{display:flex;align-items:center;gap:8px;margin:-10px 0 20px;padding:6px 18px 6px 10px;border-radius:99px;background:#FFC928;color:#4A2A00;font-size:17px;font-weight:800;animation:emopop .5s .25s cubic-bezier(.2,1.6,.4,1) both}.plus img{width:34px;height:34px}
 #drop .dp{margin:22px 0 2px}
 .parcel{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin:4px 0 8px}.parcel span{display:flex;flex-direction:column;align-items:center;gap:6px;width:130px}.parcel img{width:104px;height:104px;object-fit:contain}.parcel b{font-size:17px}
+.showtip .owlsay{min-height:154px}

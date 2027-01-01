@@ -1,7 +1,7 @@
 /* Tentative – the tutorial for new players. Part 1: the rules on a guided board. Part 2: lanterns, undo and hints. Then a short tour of Camp. */
 window.Tutorial = function (X) {
 'use strict';
-var BOARDS = ['', 'Eaaabbacccbaccdbaceeeaaeee', 'Eaabbcaaabcaabbcdddbceeddc'], touring = null;
+var BOARDS = ['', 'Eaaabbacccbaccdbaceeeaaeee', 'Eaabbcaaabcaabbcdddbceeddc'], SHOW = ['Ecccaadbccaddcceddecedeeee', 'Eaabbbabbbbcdbbbddddeddeee', 'Ebbbbabbbbbcbbbbccdddeeddd'], touring = null, shown = 0;
 function $(s) { return document.querySelector(s); }
 function all(g, v) { return function (c) { return g.b[c] === v; }; }
 function steps(g) { // on: squares to act on, v: what they should become, src: squares kept bright
@@ -28,12 +28,43 @@ function steps(g) { // on: squares to act on, v: what they should become, src: s
     { free: 'The rest is yours. Cross off, then look for the one square left.' }
   ];
 }
-function board(part, then) {
+function board(part, then, old) {
   var id = 'x:lesson' + part; X.RAW[id] = BOARDS[part];
-  X.play(id, { kind: 'lesson', part: part, title: part === 1 ? 'Learn to play' : 'Lanterns and hints', step: 0, then: then, lamps: part === 2 ? 3 : undefined, aim: [] });
+  X.play(id, { kind: 'lesson', part: part, title: part === 1 ? 'Learn to play' : 'Lanterns and hints', step: 0, then: then, old: old, lamps: part === 2 ? 3 : undefined, aim: [] });
+}
+/* replay: everything a player can see again, whenever they like. back: where to go afterwards, if not Camp */
+function again(back) {
+  back = typeof back === 'function' ? back : null; function home() { if (back) back(); else X.show('camp'); }
+  function row(a, pic, t, s) { return '<button class="item" data-a="' + a + '"><span class="pic">' + X.img(pic) + '</span><span class="sp"><h3>' + t + '</h3><span class="soft small">' + s + '</span></span>' + IC.next + '</button>'; }
+  X.sheet('<h2>Replay the tutorial</h2><p class="soft">Nobody gets it all the first time. Start with the top one.</p>' + row('w', 'who_owl', 'Watch the owl solve one', 'Sit back. Every move gets explained.') + row('a', 'tent_ridge', 'The three rules', 'Try them yourself, with help') + row('b', 'p_trophy', 'Lanterns, Undo and hints', 'One short practice board') + (back ? '' : row('c', 'p_compass', 'A tour of camp', 'What all the buttons do')) + '<button class="btn" data-a="x">Close</button>',
+    { w: function () { X.hide(); watch(home); }, a: function () { X.hide(); board(1, home, true); }, b: function () { X.hide(); board(2, home, true); }, c: function () { X.hide(); X.show('camp'); tour(); }, x: function () { X.hide(); if (back) back(); } }, null, function () { X.hide(); if (back) back(); });
+}
+/* the owl solves a whole board. The player only taps Next, and can go back a step */
+function watch(then) {
+  var id = 'x:show' + shown % SHOW.length; X.RAW[id] = SHOW[shown % SHOW.length]; shown++;
+  X.play(id, { kind: 'lesson', part: 3, title: 'Watch the owl', then: then, aim: [], show: { past: [], at: null } });
+}
+function think() { // work out the next thing to say
+  var h = X.find();
+  if (h.set === 2) return { src: h.src, aim: h.aim, set: 2, good: true, text: h.src.length === 1 ? 'I look for the easy one first. This patch is <b>a single square</b>. Every patch needs a tent, so it has to go here.' : h.text };
+  return { src: h.src, aim: h.aim, set: 1, text: 'Nothing is down to one square, so I look closer. ' + h.text };
+}
+function forward() {
+  var g = X.G, d = g.race.show, s = d.at; if (!s || g.over) return; d.past.push({ b: g.b.slice(), at: s });
+  if (s.set) s.aim.forEach(function (c) { g.b[c] = s.set; }); if (s.set) X.snd(s.set === 2 ? 'tent' : 'x');
+  var up = g.b.filter(function (v) { return v === 2; }).length, t = s.aim && s.aim[0], open;
+  if (s.set === 2 && up < g.n) { open = g.P.peers[t].filter(function (c) { return !g.b[c]; }); if (open.length) { d.at = { src: g.P.peers[t].concat(t), aim: open, set: 1, text: 'Tent ' + up + ' is up. I cross off what it rules out: the rest of its <b>row, column and patch</b>, and every square <b>touching</b> it.' }; return paint(); } }
+  if (up === g.n) { d.at = { src: [], aim: [], end: true, text: 'All ' + g.n + ' tents are up! One in every patch, row and column, and none touching. I never had to guess.' }; X.celebrate(); return paint(); }
+  d.at = think(); paint();
+}
+function rewind() { var g = X.G, d = g.race.show, p = d.past.pop(); if (!p) return; g.b = p.b; d.at = p.at; paint(); }
+function paint() {
+  var g = X.G, s = g.race.show.at; X.redraw(); $('.board').classList.toggle('hinting', !!s.src.length);
+  g.cells.forEach(function (e, c) { e.classList.toggle('src', s.src.indexOf(c) >= 0); e.classList.toggle('aim', s.aim.indexOf(c) >= 0); e.classList.toggle('good', !!s.good); });
+  X.foot(); var f = $('.field'); if (f) f.innerHTML = '<div class="steps"><span></span><button class="skip" data-a="skip">Stop watching</button></div>';
 }
 function start(then) { board(1, typeof then === 'function' ? then : null); }
-function begin() { var g = X.G, r = g.race; if (r.part === 2) { g.b[6] = 2; X.redraw(); } r.list = steps(g); r.free = false; go(0); }
+function begin() { var g = X.G, r = g.race; if (r.show) { r.show.at = { src: [], aim: [], text: 'Sit back and watch me, ' + X.esc(X.name()) + '. I’ll solve this whole board and tell you <b>why</b> at every step. Tap Next when you’re ready.' }; return paint(); } if (r.part === 2) { g.b[6] = 2; X.redraw(); } r.list = steps(g); r.free = false; go(0); }
 function go(i) {
   var g = X.G, r = g.race, s = r.list[i]; r.step = i; if (s.enter) s.enter(); if (s.on) s.on = s.on.filter(function (c) { return g.b[c] !== s.v; });
   r.aim = s.free ? null : s.on || []; r.v = s.v; r.free = !!s.free; if (s.free) { nudgeLater(); X.say(s.free); } else X.say(''); X.redraw(); light(); X.foot(); bar();
@@ -52,14 +83,19 @@ function check() { // after every move
 }
 function later(f, ms) { var g = X.G, r = g.race, at = r.step; if (r.wait === at) return; r.wait = at; r.aim = []; light(); setTimeout(function () { if (X.G === g && !g.over && r.step === at) f(); }, ms); } // let the tent land first
 function nudgeLater() { var g = X.G; clearTimeout(g.race.idle); g.race.idle = setTimeout(function () { var b = $('.tools .owl'); if (X.G === g && b) b.classList.add('pulse'); }, 15000); }
-function next() { var r = X.G.race; go(r.step + 1); }
+function next() { var r = X.G.race; if (r.show) return r.show.at.end ? finished() : forward(); go(r.step + 1); }
+function finished() {
+  var then = X.G.race.then; X.sheet('<div class="center col">' + X.img('who_owl', 'bossbig') + '<h2>Your turn?</h2><p class="soft">It’s the same routine every time: find a spot with one square left, pitch, cross off, look again.</p></div><button class="btn main" data-a="a">Try one with help</button><button class="btn" data-a="w">Watch another</button><button class="btn" data-a="x">I’ve got it</button>',
+    { a: function () { X.hide(); board(1, then, true); }, w: function () { X.hide(); watch(then); }, x: function () { X.hide(); then(); } }, null, function () { X.hide(); then(); });
+}
 function ask() { var g = X.G; if (g.over || g.hint) return; g.race.asked = 1; X.hint(); }
 function tools(on) { // on: the one button that matters right now
   var g = X.G, off = function (k) { return on && on !== k ? ' disabled' : ''; };
   return '<div class="tools two"><button data-a="undo" class="' + (on === 'undo' ? 'pulse' : '') + '"' + (g.hist.length ? off('undo') : ' disabled') + '>' + IC.undo + 'Undo</button><button data-a="towl" class="owl' + (on === 'owl' ? ' pulse' : '') + '"' + off('owl') + '>' + X.img('who_owl') + 'Hint</button></div>';
 }
 function foot(msg) {
-  var r = X.G.race; if (!r.list || X.G.over) return ''; var s = r.list[r.step]; if (s.free) return '<div class="say" aria-live="polite">' + (msg || s.free) + '</div>' + tools();
+  var r = X.G.race, d = r.show; if (d && d.at) return '<div class="tip owltip showtip"><div class="owlsay">' + X.img('who_owl') + '<p aria-live="polite">' + d.at.text + '</p></div><div class="btns"><button class="btn" data-a="tutback"' + (d.past.length ? '' : ' disabled') + '>Back</button><button class="btn main" data-a="tutnext">' + (d.at.end ? 'Done' : 'Next') + '</button></div></div>';
+  if (!r.list || X.G.over) return ''; var s = r.list[r.step]; if (s.free) return '<div class="say" aria-live="polite">' + (msg || s.free) + '</div>' + tools();
   return '<div class="tip owltip"><div class="owlsay">' + X.img('who_owl') + '<p aria-live="polite">' + (r.wait === r.step ? msg ? '<b>' + msg + '</b>' : 'Perfect.' : s.text) + '</p></div>' + (s.btn ? '<button class="btn main" data-a="tutnext">' + s.btn + '</button>' : '') + '</div>' + (s.tool ? tools(s.tool) : '');
 }
 function slip() { // a tent in the wrong spot
@@ -73,7 +109,7 @@ function won(g) {
   function on() { X.hide(); if (then) then(); else { X.show('camp'); tour(); } }
   setTimeout(function () {
     if (X.G !== g) return;
-    if (r.part === 1) X.sheet('<div class="center col">' + X.img('tent_ridge', 'bossbig') + '<h2>Your first camp!</h2><p class="soft">Those three rules are the whole game, and you never have to guess. One more short board shows you lanterns, Undo and hints.</p>' + p + '</div><button class="btn main" data-a="n">Show me</button><button class="btn" data-a="x">' + (then ? 'Skip to my game' : 'Skip to camp') + '</button>', { n: function () { X.hide(); board(2, then); }, x: on }, null, on);
+    if (r.part === 1) X.sheet('<div class="center col">' + X.img('tent_ridge', 'bossbig') + '<h2>Your first camp!</h2><p class="soft">Those three rules are the whole game, and you never have to guess. One more short board shows you lanterns, Undo and hints.</p>' + p + '</div><button class="btn main" data-a="n">Show me</button><button class="btn" data-a="x">' + (r.old ? 'I’ve got it now' : then ? 'Skip to my game' : 'Skip to camp') + '</button>', { n: function () { X.hide(); board(2, then, r.old); }, x: on }, null, on);
     else X.sheet('<div class="center col">' + X.img('p_trophy', 'bossbig') + '<h2>You’re ready, ' + X.esc(X.name()) + '!</h2><p class="soft">Cross off, find the one square left, pitch. If boards get tricky, Training camp teaches one trick at a time.</p>' + p + '</div>' + (then ? '<button class="btn main" data-a="x">Let’s play</button>' : '<button class="btn main" data-a="x">Show me around camp</button><button class="btn" data-a="one">Straight to level ' + X.level() + '</button>'), { x: on, one: function () { X.hide(); X.play('t:' + X.level()); } }, null, then ? on : camp);
   }, 1700);
 }
@@ -103,5 +139,5 @@ function tour() {
   el.addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (!b) return; X.snd('x'); if (b.dataset.t === 'x') return end(); if (++i < list.length) return draw(); end(); X.play('t:' + X.level()); });
   window.addEventListener('resize', draw); draw();
 }
-return { start: start, begin: begin, check: check, foot: foot, next: next, ask: ask, slip: slip, won: won, skip: skip, hello: hello, tour: tour, seen: seen, bar: bar, get on() { return !!touring; }, back: function () { if (!touring) return false; touring.end(); return true; } };
+return { again: again, rewind: rewind, start: start, begin: begin, check: check, foot: foot, next: next, ask: ask, slip: slip, won: won, skip: skip, hello: hello, tour: tour, seen: seen, bar: bar, get on() { return !!touring; }, back: function () { if (!touring) return false; touring.end(); return true; } };
 };

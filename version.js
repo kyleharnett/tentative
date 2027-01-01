@@ -1,1 +1,1 @@
-var GAME = { number: 33, name: "5.3", notes: "Roasting is harder now. The marker swings back and forth and speeds up, so pick your moment. Your prize is still always safe. Presents can also land at your camp at any time." };
+var GAME = { number: 34, name: "5.4", notes: "You can replay the tutorial any time. Scroll to the bottom of Camp and tap Replay tutorial. There’s a new lesson where the owl solves a whole board and explains every move." };
